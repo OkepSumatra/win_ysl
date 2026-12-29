@@ -1,0 +1,33 @@
+## @file
+#  Volume and power keys of the Xiaomi Redmi S2 (ysl): vol-up GPIO85, vol-down and power through the PMIC.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010019
+  BASE_NAME                      = YslInputDxe
+  FILE_GUID                      = 5a1f7f0c-3d1e-4f57-8a0a-2b8a7c1f9d22
+  MODULE_TYPE                    = UEFI_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = YslInputDxeEntryPoint
+
+[Sources]
+  YslInputDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  MemoryAllocationLib
+  IoLib
+  DebugLib
+
+[Protocols]
+  gEfiSimpleTextInProtocolGuid
+
+[Guids]
+  gEfiConsoleInDeviceGuid

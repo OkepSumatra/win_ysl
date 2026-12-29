@@ -1,0 +1,12 @@
+# alat dan hasil bangun
+/kompiler/
+/wdk/
+/WindowsRedmiS2.exe
+bangun/
+__pycache__/
+
+# milik sendiri, jangan pernah diunggah: firmware dari HP, kunci, jalur berkas uji
+/firmware-hp/
+*.pfx
+*.cer
+alat/lokal.py

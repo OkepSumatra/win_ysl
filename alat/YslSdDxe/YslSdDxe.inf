@@ -1,0 +1,35 @@
+## @file
+#  Read-only microSD (SDCC2) BlockIo driver for Xiaomi Redmi S2 (ysl).
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010019
+  BASE_NAME                      = YslSdDxe
+  FILE_GUID                      = 8e4b2f70-1d6a-4c39-9f25-6b0a7d13c5e8
+  MODULE_TYPE                    = UEFI_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = YslSdEntryPoint
+
+[Sources]
+  YslSdDxe.c
+  font8x8.inc
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  IoLib
+  PrintLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiBlockIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiGraphicsOutputProtocolGuid

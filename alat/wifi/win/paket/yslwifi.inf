@@ -1,0 +1,73 @@
+;
+; Wi-Fi Redmi S2 (ysl): prosesor WCNSS Snapdragon 625 dan radio 2,4 GHz-nya. WiFiCx 1.0 + NetAdapterCx 2.2 (Windows 11 build 22000).
+; Perangkatnya dilaporkan DSDT milik UEFI v13 ke atas (WLN0, YSLW0001). Firmware dan data kalibrasi radio dititipkan UEFI v15 ke atas dari partisi HP itu sendiri.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = NET
+ClassGuid   = {4d36e972-e325-11ce-bfc1-08002be10318}
+Provider    = %Pembuat%
+DriverVer   = 12/29/2026,1.0.3.0
+CatalogFile = yslwifi.cat
+PnpLockdown = 1
+
+[SourceDisksNames]
+1 = %Cakram%,,,""
+
+[SourceDisksFiles]
+yslwifi.sys = 1
+
+[DestinationDirs]
+YslWifi_Files = 13
+
+[Manufacturer]
+%Pembuat% = YslWifi, NTarm64.10.0...22000
+
+[YslWifi.NTarm64.10.0...22000]
+%Nama% = YslWifi, ACPI\YSLW0001
+
+[YslWifi.NT]
+CopyFiles          = YslWifi_Files
+AddReg             = YslWifi_Reg
+Characteristics    = 0x84
+BusType            = 0
+*IfType            = 71
+*MediaType         = 16
+*PhysicalMediaType = 9
+
+[YslWifi_Files]
+yslwifi.sys
+
+[YslWifi_Reg]
+HKR, Ndi,              Service,             0, "yslwifi"
+HKR, Ndi\Interfaces,   UpperRange,          0, "ndis5"
+HKR, Ndi\Interfaces,   LowerRange,          0, "wlan,ethernet"
+HKR, NetworkInterface, *IfConnectorPresent, 0x00010001, 1
+HKR, NetworkInterface, *ConnectionType,     0x00010001, 1
+HKR, NetworkInterface, *DirectionType,      0x00010001, 0
+HKR, NetworkInterface, *AccessType,         0x00010001, 2
+HKR, NetworkInterface, *HardwareLoopback,   0x00010001, 0
+HKR, ,                 NumberOfNetworkInterfaces, 0x00010001, 11
+; Batas Windows menunggu jawaban driver, 30 detik (bawaannya 10). Radio butuh sekitar 5 detik untuk menyala, lebih lama kalau kartu SD sedang sibuk.
+HKR, ,                 CommandTimeout,            0x00010001, 30000
+
+[YslWifi.NT.Services]
+AddService = yslwifi, 0x00000002, YslWifi_Service
+
+[YslWifi_Service]
+DisplayName   = %Nama%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\yslwifi.sys
+
+[YslWifi.NT.Wdf]
+KmdfService = yslwifi, YslWifi_Wdf
+
+[YslWifi_Wdf]
+KmdfLibraryVersion = 1.31
+
+[Strings]
+Pembuat = "ysl-uefi"
+Cakram  = "Driver Wi-Fi Redmi S2"
+Nama    = "Wi-Fi Redmi S2"

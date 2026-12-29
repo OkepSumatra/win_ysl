@@ -1,0 +1,14 @@
+* -text
+*.py text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.cs text eol=lf
+*.sh text eol=lf
+*.S text eol=lf
+*.md text eol=lf
+*.cmd text eol=crlf
+*.inf -text
+*.img binary
+*.dll binary
+*.dtb binary
+*.aml binary

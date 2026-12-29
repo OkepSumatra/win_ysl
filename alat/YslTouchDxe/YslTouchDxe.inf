@@ -1,0 +1,36 @@
+## @file
+#  Touch screen (FocalTech on BLSP1 QUP3) of the Xiaomi Redmi S2 (ysl).
+#  ysl_sentuh.c/.h come from alat/sentuh: the Windows driver is built from the same two files.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010019
+  BASE_NAME                      = YslTouchDxe
+  FILE_GUID                      = 8e1b6a52-0f7c-4d39-a6d4-5c2e90b7f113
+  MODULE_TYPE                    = UEFI_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = YslTouchEntryPoint
+
+[Sources]
+  YslTouchDxe.c
+  font8x8.inc
+  ysl_sentuh.c
+  ysl_sentuh.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  IoLib
+  PrintLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiAbsolutePointerProtocolGuid
+  gEfiGraphicsOutputProtocolGuid

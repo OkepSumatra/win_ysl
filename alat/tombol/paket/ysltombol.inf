@@ -1,0 +1,60 @@
+;
+; Tombol volume dan power Redmi S2 (ysl), dan lampu layar yang ikut padam saat layar dimatikan. KMDF + Virtual HID Framework bawaan Windows.
+; Perangkatnya dilaporkan DSDT milik boot-ysl-v13 ke atas (BTN0, YSLK0001).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %Pembuat%
+DriverVer   = 12/28/2026,1.0.1.0
+CatalogFile = ysltombol.cat
+PnpLockdown = 1
+
+[SourceDisksNames]
+1 = %Cakram%,,,""
+
+[SourceDisksFiles]
+ysltombol.sys = 1
+
+[DestinationDirs]
+YslTombol_Files = 13
+
+[Manufacturer]
+%Pembuat% = YslTombol, NTarm64.10.0...22000
+
+[YslTombol.NTarm64.10.0...22000]
+%Nama% = YslTombol, ACPI\YSLK0001
+
+[YslTombol.NT]
+CopyFiles = YslTombol_Files
+
+[YslTombol_Files]
+ysltombol.sys
+
+[YslTombol.NT.HW]
+AddReg = YslTombol_HwReg
+
+[YslTombol_HwReg]
+HKR,,"LowerFilters",0x00010000,"vhf"
+
+[YslTombol.NT.Services]
+AddService = ysltombol, 0x00000002, YslTombol_Service
+
+[YslTombol_Service]
+DisplayName   = %Nama%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ysltombol.sys
+
+[YslTombol.NT.Wdf]
+KmdfService = ysltombol, YslTombol_Wdf
+
+[YslTombol_Wdf]
+KmdfLibraryVersion = 1.31
+
+[Strings]
+Pembuat = "ysl-uefi"
+Cakram  = "Driver tombol Redmi S2"
+Nama    = "Tombol Redmi S2"

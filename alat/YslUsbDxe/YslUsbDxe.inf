@@ -1,0 +1,35 @@
+## @file
+#  USB host (DWC3/xHCI) bring-up for Xiaomi Redmi S2 (ysl).
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010019
+  BASE_NAME                      = YslUsbDxe
+  FILE_GUID                      = c2d0a7f4-58b1-4e6d-8c43-1b9e52f07a36
+  MODULE_TYPE                    = UEFI_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = YslUsbEntryPoint
+
+[Sources]
+  YslUsbDxe.c
+  font8x8.inc
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  BaseLib
+  IoLib
+  NonDiscoverableDeviceRegistrationLib
+  PrintLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid
+  gEfiUsbIoProtocolGuid

@@ -1,0 +1,72 @@
+;
+; Layar sentuh Redmi S2 (ysl): driver HID mode pengguna (UMDF 2), chip FocalTech di BLSP1 QUP3.
+; Perangkatnya dilaporkan DSDT milik boot-ysl-v10 ke atas (TCH0, YSLT0001).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %Pembuat%
+DriverVer   = 12/27/2026,1.0.0.0
+CatalogFile = ysltouch.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Cakram%,,,""
+
+[SourceDisksFiles]
+ysltouch.dll = 1
+
+[Manufacturer]
+%Pembuat% = YslTouch, NTarm64.10.0...22000
+
+[YslTouch.NTarm64.10.0...22000]
+%Nama% = YslTouch, ACPI\YSLT0001
+
+[YslTouch.NT]
+CopyFiles = YslTouch_Files
+Include   = MsHidUmdf.inf
+Needs     = MsHidUmdf.NT
+Include   = WUDFRD.inf
+Needs     = WUDFRD_LowerFilter.NT
+
+[YslTouch_Files]
+ysltouch.dll
+
+[YslTouch.NT.HW]
+Include   = MsHidUmdf.inf
+Needs     = MsHidUmdf.NT.HW
+Include   = WUDFRD.inf
+Needs     = WUDFRD_LowerFilter.NT.HW
+
+[YslTouch.NT.Services]
+Include   = MsHidUmdf.inf
+Needs     = MsHidUmdf.NT.Services
+Include   = WUDFRD.inf
+Needs     = WUDFRD_LowerFilter.NT.Services
+
+[YslTouch.NT.Filters]
+Include   = WUDFRD.inf
+Needs     = WUDFRD_LowerFilter.NT.Filters
+
+[YslTouch.NT.Wdf]
+UmdfService                = YslTouch, YslTouch_Install
+UmdfServiceOrder           = YslTouch
+UmdfKernelModeClientPolicy = AllowKernelModeClients
+UmdfFileObjectPolicy       = AllowNullAndUnknownFileObjects
+UmdfMethodNeitherAction    = Copy
+UmdfFsContextUsePolicy     = CanUseFsContext2
+UmdfDirectHardwareAccess   = AllowDirectHardwareAccess
+UmdfRegisterAccessMode     = RegisterAccessUsingUserModeMapping
+
+[YslTouch_Install]
+UmdfLibraryVersion = 2.31.0
+ServiceBinary      = "%13%\ysltouch.dll"
+
+[Strings]
+Pembuat = "ysl-uefi"
+Cakram  = "Driver layar sentuh Redmi S2"
+Nama    = "Layar sentuh Redmi S2"
