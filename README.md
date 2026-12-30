@@ -7,7 +7,7 @@ Windows 11 ARM64 running from the microSD card of a Xiaomi Redmi S2 (Snapdragon 
 <img src="gambar/menu.png" alt="Start menu on the phone: Android or Windows" width="420">
 
 - Windows lives on the SD card. The only thing changed on the phone is the `boot` partition, and flashing your ROM's own `boot.img` undoes that.
-- One Windows app prepares everything on the PC: it creates the SD card with all drivers already installed, and adds the menu to the `boot.img` of your ROM.
+- One app prepares everything: it creates the SD card with all drivers, and adds the menu to the `boot` partition of your ROM. There is one for a rooted phone, which needs no PC at all, and one for Windows.
 - No vendor files are shipped. The audio and Wi-Fi firmware is read from your own phone every time it starts.
 
 > [!WARNING]
@@ -36,10 +36,25 @@ Tested on one phone: 4 GB RAM, FocalTech touch controller. The 3 GB model is sup
 
 - A Redmi S2 / Y2 with an **unlocked bootloader** and any Android ROM
 - A microSD card of 32 GB or more. A fast one (A1 or A2) makes a big difference. **Everything on it is erased**
-- A PC with Windows 10 or 11 and a card reader, about 20 GB of free space
-- `fastboot` from Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools)
 
-## Installation
+Then one of these:
+
+- **Without a PC:** Android 8 or newer with root (Magisk, KernelSU or APatch) and 4.5 GB of free storage
+- **With a PC:** Windows 10 or 11, a card reader, about 20 GB of free space, and `fastboot` from Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools)
+
+## Installation on a rooted phone
+
+<img src="gambar/android-en.png" alt="Android app: menu and SD card" width="300">
+
+Install `WindowsRedmiS2.apk` from [Releases](../../releases), open it and allow root access.
+
+1. **Install the menu.** The app copies the current `boot.img` to `Download/WindowsRedmiS2`, adds the menu to the `boot` partition and reads it back. ROM, kernel and root stay as they are. **Remove the menu** undoes it at any time.
+2. **Create the Windows card.** Put the SD card in the phone. The app downloads Windows 11 ARM64 (3.9 GB) straight from Microsoft, installs it on the card with all drivers, and reads the whole card back. This usually takes 15 to 40 minutes after the download. You can close the app meanwhile, but keep the phone charging.
+3. **Restart** and choose Windows, see [Start Windows](#start-windows).
+
+After changing the ROM or kernel, install the menu again. If the PC app already downloaded the Windows file (`22000.318…en-us.esd`), copy it to the phone's `Download` folder and the Android app uses it instead of downloading it again. If the card already holds Windows, **Replace the drivers only** updates the drivers and leaves everything else alone.
+
+## Installation with a PC
 
 Download `WindowsRedmiS2.exe` from [Releases](../../releases). It needs no installation. Windows SmartScreen may warn because the file is not signed.
 
@@ -60,26 +75,26 @@ Open the second tab and choose the zip of your ROM, or its `boot.img`. The origi
 
 Repeat this step whenever you change the ROM or kernel, because that overwrites the menu.
 
-### 3. Start Windows
+## Start Windows
 
 Put the SD card in the phone and turn it on. In the menu, **Volume** moves and **Power** starts. The first setup takes 15 to 30 minutes and restarts the phone by itself; choose Windows again if the menu appears. After that the menu starts your last choice after 10 seconds.
 
 ## Going back
 
-Flash your ROM's original `boot.img` the same way. The SD card can be formatted like any other card.
+Tap **Remove the menu** in the Android app, or flash your ROM's original `boot.img` with fastboot. The SD card can be formatted like any other card.
 
 ## If something goes wrong
 
 - **The screen shows an error or stays black in Windows:** hold Power until the phone restarts and choose Android. Android is not affected.
 - **No sound or Wi-Fi:** the logs are `C:\ysl\hasil.txt`, `C:\Windows\Temp\yslsuara.log` and `C:\Windows\Temp\yslwifi.log`. To install the drivers again, run `C:\ysl\pasang.cmd` as administrator.
 - **"RAM belum didukung":** the phone reports a memory layout this project does not know, so it starts Android instead.
-- **Creating the card fails:** the app shows where its log is.
+- **Creating the card fails:** the PC app shows where its log is. The Android app keeps its log in `/data/data/io.github.okepsumatra.winysl/files/status.catatan`.
 
 Please attach the logs when you open an issue. They can contain the name of your Wi-Fi network.
 
 ## Good to know
 
-- Windows runs in **test mode**, which it needs to load self-made drivers. The app signs the drivers on your PC with a key that is created for your card and deleted right away.
+- Windows runs in **test mode**, which it needs to load self-made drivers. The app signs the drivers on your own PC or phone with a key that is created for your card and deleted right away.
 - Windows Update is held at version 21H2. Newer versions (24H2 and later) cannot start on this processor.
 - Windows is not part of this project and needs its own licence.
 - Sleep is turned off, because the phone cannot wake from it. The power button only switches the screen.
@@ -91,10 +106,10 @@ Please attach the logs when you open an issue. They can contain the name of your
 3. Just before Windows starts, UEFI reads the audio and Wi-Fi firmware from the phone's own partitions and leaves it in memory for the Windows drivers. That code contains no write command.
 4. The Windows drivers talk to the audio and Wi-Fi processors directly.
 
-See [BUILDING.md](BUILDING.md) to build it yourself. Comments in the source code are in Indonesian.
+The Android app installs Windows with [wimlib](https://wimlib.net) and [ntfs-3g](https://github.com/tuxera/ntfs-3g), which write to the card directly, in the same compact form as Microsoft's own tool. See [BUILDING.md](BUILDING.md) to build it yourself. Comments in the source code are in Indonesian.
 
 ## Credits
 
-[ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) and the [edk2-porting](https://github.com/edk2-porting/edk2-msm) project, [TianoCore EDK II](https://github.com/tianocore/edk2), [SimpleInit](https://github.com/BigfootACA/simple-init), [lk2nd](https://github.com/msm8916-mainline/lk2nd), the Linux [wcn36xx](https://wireless.wiki.kernel.org/en/users/drivers/wcn36xx) driver, and the Windows-on-ARM work for the [Mi A1](https://github.com/gbrsaski20/tissot-woa-msm8953) and [Redmi 5A](https://github.com/shuklasubrat/windows-on-riva-msm8917). Licences: [THIRD-PARTY.md](THIRD-PARTY.md).
+[ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) and the [edk2-porting](https://github.com/edk2-porting/edk2-msm) project, [TianoCore EDK II](https://github.com/tianocore/edk2), [SimpleInit](https://github.com/BigfootACA/simple-init), [lk2nd](https://github.com/msm8916-mainline/lk2nd), the Linux [wcn36xx](https://wireless.wiki.kernel.org/en/users/drivers/wcn36xx) driver, [wimlib](https://wimlib.net), [ntfs-3g](https://github.com/tuxera/ntfs-3g), and the Windows-on-ARM work for the [Mi A1](https://github.com/gbrsaski20/tissot-woa-msm8953) and [Redmi 5A](https://github.com/shuklasubrat/windows-on-riva-msm8917). Licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 This project is not affiliated with Xiaomi, Qualcomm or Microsoft.

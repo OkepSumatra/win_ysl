@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nama">Windows Redmi S2</string>
+    <color name="ikon_latar">#1C1E22</color>
+    <color name="latar">#F3F4F6</color>
+    <color name="aksen">#005FB8</color>
+    <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/aksen</item>
+        <item name="android:colorPrimary">@color/aksen</item>
+        <item name="android:windowBackground">@color/latar</item>
+        <item name="android:statusBarColor">@color/latar</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+"""Uji lapisan kartu (perangkat.c) di HP yang tersambung, pada berkas biasa, tanpa root: python uji_perangkat.py [banyak benih]"""
+import subprocess, sys
+import bangun_mesin as M, tempat
+n = int(sys.argv[1]) if len(sys.argv) > 1 else 3; w, t = M.sumber(); o = M.O.parent / "uji-perangkat"; l = [x for x in M.HASIL.with_name("tautan.txt").read_text().splitlines() if not x.endswith("/mesin/mesin.o")]
+o.with_suffix(".txt").write_text("\n".join(l)); r = subprocess.run([str(tempat.clang()), "--target=aarch64-linux-android28", "-static", "-O2", "-D_FILE_OFFSET_BITS=64", "-D_GNU_SOURCE", "-I", str(M.SINI / "mesin"), str(M.SINI / "uji/uji_perangkat.c"), f"@{o.with_suffix('.txt')}", "-Wl,--gc-sections", "-o", str(o)], capture_output=True, text=True); assert not r.returncode, r.stderr
+D = "/data/local/tmp/winysl"; subprocess.run(tempat.adb("shell", f"mkdir -p {D}")); subprocess.run(tempat.adb("push", str(o), f"{D}/uji-perangkat"), capture_output=True, check=True); r = subprocess.run(tempat.adb("shell", f"cd {D}; chmod 755 uji-perangkat; for i in {' '.join(map(str, range(n)))}; do ./uji-perangkat {D}/uji.bin $i 2>/dev/null || break; done"), capture_output=True, text=True); print(r.stdout, r.stderr); sys.exit(r.stdout.count("LULUS") != n)

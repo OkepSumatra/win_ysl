@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Server Windows milik Microsoft hanya melayani berkas ini lewat http; isinya diperiksa dengan SHA-256. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">dl.delivery.mp.microsoft.com</domain></domain-config>
+</network-security-config>

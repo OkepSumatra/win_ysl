@@ -12,6 +12,17 @@ The code written for this project is under the [BSD-2-Clause-Patent licence](LIC
 | `hal.h` of the Linux wcn36xx driver, copyright (c) 2013 Eugene Krasnikov | `alat/wifi/hal_wcn36xx.h`, Wi-Fi driver | ISC |
 | [font8x8](https://github.com/dhepper/font8x8) | start menu, UEFI drivers | public domain |
 
+The Android app also contains a separate program, `libmesin.so`, that runs as root and writes the SD card. It is built from:
+
+| Component | Licence |
+|---|---|
+| [wimlib 1.14.5](https://wimlib.net/downloads/wimlib-1.14.5.tar.gz), copyright (c) Eric Biggers, with the changes in `alat/android/mesin/tambalan.py` | LGPL-3.0-or-later |
+| [libntfs-3g 2026.12.17](https://tuxera.com/opensource/ntfs-3g_ntfsprogs-2026.12.17.tgz), copyright (c) Tuxera Inc. and others | LGPL-2.0-or-later |
+| `mkntfs` from the same package | GPL-2.0-or-later |
+| the files in `alat/android/mesin/` | BSD-2-Clause-Patent |
+
+As a whole, `libmesin.so` is therefore distributed under the **GPL-3.0-or-later**. Its complete source is the two archives linked above, unmodified, plus `alat/android/mesin/` and the build script `alat/android/bangun_mesin.py`, which checks the archives by SHA-256. A copy of all of it is attached to every release that contains the app.
+
 SimpleInit is part of the UEFI image. You can rebuild the image with your own version of it: [BUILDING.md](BUILDING.md) names the exact sources and scripts.
 
 Register sequences and message formats were learned from the open sources of LK, lk2nd and Linux.

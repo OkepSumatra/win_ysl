@@ -2,11 +2,15 @@
 /kompiler/
 /wdk/
 /WindowsRedmiS2.exe
+/WindowsRedmiS2.apk
+/unduhan-sumber/
 bangun/
 __pycache__/
 
 # milik sendiri, jangan pernah diunggah: firmware dari HP, kunci, jalur berkas uji
 /firmware-hp/
 *.pfx
+*.jks
+/alat/android/kunci/
 *.cer
 alat/lokal.py

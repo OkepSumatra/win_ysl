@@ -7,7 +7,7 @@ Windows 11 ARM64 yang berjalan dari kartu microSD di Xiaomi Redmi S2 (Snapdragon
 <img src="gambar/menu.png" alt="Menu di HP: Android atau Windows" width="420">
 
 - Windows ada di kartu SD. Yang berubah di HP hanya partisi `boot`, dan bisa dikembalikan dengan memasang lagi `boot.img` asli dari ROM.
-- Satu aplikasi Windows menyiapkan semuanya di PC: membuat kartu SD lengkap dengan driver, dan menambahkan menu ke `boot.img` ROM yang dipakai.
+- Satu aplikasi menyiapkan semuanya: membuat kartu SD lengkap dengan driver, dan menambahkan menu ke partisi `boot` ROM yang dipakai. Ada versi untuk HP yang sudah di-root, tanpa PC sama sekali, dan ada versi untuk Windows.
 - Tidak ada berkas pabrikan yang dibagikan. Firmware suara dan Wi-Fi dibaca dari HP itu sendiri setiap kali menyala.
 
 > [!WARNING]
@@ -36,10 +36,25 @@ Dicoba di satu HP: RAM 4 GB, chip sentuh FocalTech. Varian 3 GB sudah didukung t
 
 - Redmi S2 / Y2 dengan **bootloader terbuka** dan ROM Android apa pun
 - Kartu microSD 32 GB atau lebih. Kartu cepat (A1 atau A2) sangat terasa bedanya. **Semua isinya dihapus**
-- PC Windows 10 atau 11 dengan pembaca kartu, ruang kosong sekitar 20 GB
-- `fastboot` dari [platform-tools](https://developer.android.com/tools/releases/platform-tools) Google
 
-## Cara memasang
+Lalu salah satu dari ini:
+
+- **Tanpa PC:** Android 8 atau lebih baru yang sudah di-root (Magisk, KernelSU, atau APatch) dan ruang kosong 4,5 GB di HP
+- **Dengan PC:** Windows 10 atau 11, pembaca kartu, ruang kosong sekitar 20 GB, dan `fastboot` dari [platform-tools](https://developer.android.com/tools/releases/platform-tools) Google
+
+## Cara memasang di HP yang sudah di-root
+
+<img src="gambar/android-id.png" alt="Aplikasi Android: menu dan kartu SD" width="300">
+
+Pasang `WindowsRedmiS2.apk` dari [Releases](../../releases), buka, lalu izinkan akses root.
+
+1. **Pasang menu.** Aplikasi menyimpan salinan `boot.img` yang sekarang ke `Download/WindowsRedmiS2`, menambahkan menu ke partisi `boot`, lalu membacanya ulang. ROM, kernel, dan root tetap sama. **Lepas menu** mengembalikannya kapan saja.
+2. **Buat kartu Windows.** Pasang kartu SD ke HP. Aplikasi mengunduh Windows 11 ARM64 (3,9 GB) langsung dari Microsoft, memasangnya ke kartu lengkap dengan driver, lalu membaca ulang seluruh kartu. Biasanya 15 sampai 40 menit sesudah unduhan selesai. Aplikasinya boleh ditutup, tetapi HP sebaiknya tetap dicas.
+3. **Restart**, lalu pilih Windows. Lihat [Menjalankan Windows](#menjalankan-windows).
+
+Sesudah ganti ROM atau kernel, pasang menunya lagi. Kalau berkas Windows-nya (`22000.318…en-us.esd`) sudah pernah diunduh aplikasi PC, salin ke folder `Download` di HP dan aplikasi Android memakainya tanpa mengunduh ulang. Kalau kartunya sudah berisi Windows, **Ganti driver saja** hanya memperbarui driver dan tidak menyentuh yang lain.
+
+## Cara memasang dengan PC
 
 Unduh `WindowsRedmiS2.exe` dari [Releases](../../releases). Tidak perlu dipasang. Windows SmartScreen mungkin memberi peringatan karena berkasnya tidak ditandatangani.
 
@@ -60,26 +75,26 @@ Buka tab kedua, lalu pilih zip ROM atau `boot.img`-nya. Berkas aslinya tidak diu
 
 Ulangi langkah ini setiap ganti ROM atau kernel, karena menunya ikut tertimpa.
 
-### 3. Jalankan Windows
+## Menjalankan Windows
 
 Pasang kartu SD ke HP lalu nyalakan. Di menu, **Volume** untuk pindah dan **Power** untuk mulai. Penyiapan pertama butuh 15 sampai 30 menit dan HP restart sendiri; pilih Windows lagi kalau menunya muncul. Sesudah itu, menu menjalankan pilihan terakhir setelah 10 detik.
 
 ## Kembali seperti semula
 
-Pasang `boot.img` asli dari ROM dengan cara yang sama. Kartu SD bisa diformat seperti kartu biasa.
+Ketuk **Lepas menu** di aplikasi Android, atau pasang `boot.img` asli dari ROM lewat fastboot. Kartu SD bisa diformat seperti kartu biasa.
 
 ## Kalau ada masalah
 
 - **Muncul layar galat atau layar hitam di Windows:** tahan Power sampai HP restart, lalu pilih Android. Android tidak terpengaruh.
 - **Tidak ada suara atau Wi-Fi:** catatannya ada di `C:\ysl\hasil.txt`, `C:\Windows\Temp\yslsuara.log`, dan `C:\Windows\Temp\yslwifi.log`. Untuk memasang ulang driver, jalankan `C:\ysl\pasang.cmd` sebagai administrator.
 - **"RAM belum didukung":** HP melaporkan susunan memori yang belum dikenal proyek ini, jadi Android yang dijalankan.
-- **Pembuatan kartu gagal:** aplikasi menunjukkan letak catatannya.
+- **Pembuatan kartu gagal:** aplikasi PC menunjukkan letak catatannya. Catatan aplikasi Android ada di `/data/data/io.github.okepsumatra.winysl/files/status.catatan`.
 
 Sertakan catatan itu saat membuat issue. Isinya bisa memuat nama jaringan Wi-Fi.
 
 ## Perlu diketahui
 
-- Windows berjalan dalam **mode uji**, karena itu syarat untuk memuat driver buatan sendiri. Aplikasi menandatangani driver di PC pemakai dengan kunci yang dibuat khusus untuk kartu itu dan langsung dihapus.
+- Windows berjalan dalam **mode uji**, karena itu syarat untuk memuat driver buatan sendiri. Aplikasi menandatangani driver di PC atau HP pemakai sendiri dengan kunci yang dibuat khusus untuk kartu itu dan langsung dihapus.
 - Windows Update ditahan di versi 21H2. Versi yang lebih baru (24H2 ke atas) tidak bisa menyala di prosesor ini.
 - Windows bukan bagian dari proyek ini dan butuh lisensinya sendiri.
 - Mode tidur dimatikan, karena HP tidak bisa bangun darinya. Tombol power hanya mematikan dan menyalakan layar.
@@ -91,10 +106,10 @@ Sertakan catatan itu saat membuat issue. Isinya bisa memuat nama jaringan Wi-Fi.
 3. Tepat sebelum Windows mulai, UEFI membaca firmware suara dan Wi-Fi dari partisi HP itu sendiri dan menitipkannya di memori untuk driver Windows. Kode itu tidak memuat satu pun perintah tulis.
 4. Driver Windows berbicara langsung dengan prosesor suara dan Wi-Fi.
 
-Untuk membangun sendiri, lihat [BUILDING.md](BUILDING.md).
+Aplikasi Android memasang Windows dengan [wimlib](https://wimlib.net) dan [ntfs-3g](https://github.com/tuxera/ntfs-3g), yang menulis langsung ke kartu dalam bentuk padat, sama seperti alat Microsoft sendiri. Untuk membangun sendiri, lihat [BUILDING.md](BUILDING.md).
 
 ## Terima kasih
 
-[ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) dan proyek [edk2-porting](https://github.com/edk2-porting/edk2-msm), [TianoCore EDK II](https://github.com/tianocore/edk2), [SimpleInit](https://github.com/BigfootACA/simple-init), [lk2nd](https://github.com/msm8916-mainline/lk2nd), driver Linux [wcn36xx](https://wireless.wiki.kernel.org/en/users/drivers/wcn36xx), serta karya Windows-on-ARM untuk [Mi A1](https://github.com/gbrsaski20/tissot-woa-msm8953) dan [Redmi 5A](https://github.com/shuklasubrat/windows-on-riva-msm8917). Lisensi: [THIRD-PARTY.md](THIRD-PARTY.md).
+[ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) dan proyek [edk2-porting](https://github.com/edk2-porting/edk2-msm), [TianoCore EDK II](https://github.com/tianocore/edk2), [SimpleInit](https://github.com/BigfootACA/simple-init), [lk2nd](https://github.com/msm8916-mainline/lk2nd), driver Linux [wcn36xx](https://wireless.wiki.kernel.org/en/users/drivers/wcn36xx), [wimlib](https://wimlib.net), [ntfs-3g](https://github.com/tuxera/ntfs-3g), serta karya Windows-on-ARM untuk [Mi A1](https://github.com/gbrsaski20/tissot-woa-msm8953) dan [Redmi 5A](https://github.com/shuklasubrat/windows-on-riva-msm8917). Lisensi: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Proyek ini tidak berhubungan dengan Xiaomi, Qualcomm, maupun Microsoft.

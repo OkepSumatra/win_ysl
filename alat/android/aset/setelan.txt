@@ -1,0 +1,16 @@
+# Setelan registry Windows untuk Redmi S2, sama dengan yang dipasang aplikasi PC (Kartu.cs). SARANG|kunci|nilai|jenis|isi
+SYSTEM|ControlSet001\Services\sdbus\Parameters|DisableUhsSupport|dword|1
+SYSTEM|ControlSet001\Control\CrashControl|AutoReboot|dword|0
+SYSTEM|ControlSet001\Control\CrashControl|DisplayParameters|dword|1
+SYSTEM|ControlSet001\Control\Session Manager\Power|HiberbootEnabled|dword|0
+SYSTEM|ControlSet001\Control\Power|HibernateEnabled|dword|0
+SOFTWARE|Policies\Microsoft\Windows\OOBE|DisablePrivacyExperience|dword|1
+SOFTWARE|Microsoft\Windows\CurrentVersion\OOBE|BypassNRO|dword|1
+SOFTWARE|Microsoft\Windows\CurrentVersion\Policies\System|EnableFirstLogonAnimation|dword|0
+SOFTWARE|Policies\Microsoft\Power\PowerSettings\29F6C1DB-86DA-48C5-9FDB-F2B67B1F44DA|ACSettingIndex|dword|0
+SOFTWARE|Policies\Microsoft\Power\PowerSettings\29F6C1DB-86DA-48C5-9FDB-F2B67B1F44DA|DCSettingIndex|dword|0
+SOFTWARE|Policies\Microsoft\Windows\WindowsUpdate|TargetReleaseVersion|dword|1
+SOFTWARE|Policies\Microsoft\Windows\WindowsUpdate|TargetReleaseVersionInfo|sz|21H2
+SOFTWARE|Policies\Microsoft\Windows\WindowsUpdate|ProductVersion|sz|Windows 11
+PEMAKAI|SOFTWARE\Microsoft\TabletTip\1.7|EnableDesktopModeAutoInvoke|dword|1
+PEMAKAI|SOFTWARE\Microsoft\TabletTip\1.7|TipbandDesiredVisibility|dword|1

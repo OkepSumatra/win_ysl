@@ -94,6 +94,7 @@ sealed class PembuatKartu
         using (Process p = new Process())
         {
             p.StartInfo = new ProcessStartInfo(alat == "powershell.exe" ? Path.Combine(sys, @"WindowsPowerShell\v1.0\powershell.exe") : Path.Combine(sys, alat), arg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
+            if (alat == "powershell.exe") p.StartInfo.EnvironmentVariables.Remove("PSModulePath");      /* warisan dari PowerShell 7 membuat drive Cert: tidak ada */
             p.ErrorDataReceived += (o, e) => { if (e.Data != null) lock (k) k.AppendLine(e.Data); }; p.Start(); anak = p; p.BeginErrorReadLine(); if (masukan != null) p.StandardInput.Write(masukan); p.StandardInput.Close();
             char[] b = new char[256]; int n; while ((n = p.StandardOutput.Read(b, 0, b.Length)) > 0) for (int i = 0; i < n; i++)
                 if (b[i] == '\r' || b[i] == '\n') { string s = baris.ToString().Trim(); baris.Length = 0; Match m = Regex.Match(s, @"(\d+(?:[.,]\d+)?)\s*%"); if (m.Success && s.StartsWith("[")) Maju(double.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture) / 100); else if (s.Length > 0) lock (k) k.AppendLine(s); }
@@ -191,6 +192,8 @@ sealed class PembuatKartu
 
         string wilayah = CultureInfo.InstalledUICulture.Name; try { string g = CultureInfo.CurrentCulture.Name; if (g.Length > 0 && !CultureInfo.CurrentCulture.IsNeutralCulture) wilayah = g; } catch (CultureNotFoundException) { }
         string u = Encoding.UTF8.GetString(Sumber("unattend.xml")).Replace("{NAMA}", nama).Replace("{ZONA}", System.Security.SecurityElement.Escape(TimeZoneInfo.Local.Id)).Replace("{WILAYAH}", wilayah); Directory.CreateDirectory(win + @"\Windows\Panther"); File.WriteAllText(win + @"\Windows\Panther\unattend.xml", u, new UTF8Encoding(false));
+        /* Android memasang partisi Windows sebagai penyimpanan biasa; tanpa ini pemindai medianya menelusuri 100 ribu berkas sistem setiap kali HP menyala */
+        foreach (string n in new[] { "Windows", "Program Files", "Program Files (x86)", "Program Files (Arm)", "ProgramData" }) if (Directory.Exists(win + "\\" + n)) { string f = win + "\\" + n + @"\.nomedia"; File.WriteAllBytes(f, new byte[0]); File.SetAttributes(f, FileAttributes.Hidden); }
         Bcd(esp + @"\EFI\Microsoft\Boot\BCD", true); Mulai(T("Memasang driver Redmi S2", "Installing the Redmi S2 drivers")); TaruhDriver(win);
     }
 

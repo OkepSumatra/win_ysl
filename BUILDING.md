@@ -11,7 +11,9 @@ Everything except the full UEFI build runs on a Windows PC. Comments and message
 | NuGet package `Microsoft.Windows.WDK.ARM64` 10.0.26100 | unpacked to `wdk/isi` |
 | Windows SDK 10.0.26100 and the Visual Studio Build Tools (headers and libraries) | default folders |
 
-The app itself is compiled with the C# compiler that is part of Windows.
+The PC app is compiled with the C# compiler that is part of Windows.
+
+The Android app also needs a JDK 17 and the Android SDK with build-tools 34 or newer, `platforms;android-35` and `ndk;27.2.12479018`. Set `JAVA_HOME` and `ANDROID_HOME`, or fill them in in `alat/lokal.py`. Gradle is not used.
 
 ## Steps
 
@@ -20,6 +22,7 @@ bash alat/suara/win/bangun.sh        # audio driver
 bash alat/tombol/bangun.sh           # button driver
 bash alat/wifi/win/bangun.sh         # Wi-Fi driver
 python alat/aplikasi/bangun.py       # WindowsRedmiS2.exe: compiles the start menu, packs drivers, UEFI and menu
+python alat/android/bangun.py        # WindowsRedmiS2.apk: fetches wimlib and ntfs-3g, uses the menu and drivers packed by the line above
 ```
 
 `alat/sentuh/paket/ysltouch.dll` (touch driver) is included as a binary. Its source is next to it; `alat/sentuh/bangun_driver.sh` builds it on Linux.
@@ -43,6 +46,11 @@ The tests run on the PC and do not need a phone. Copy `alat/lokal.contoh.py` to 
 | `python alat/aplikasi/uji_aplikasi.py` | Patched `boot.img` files, unusual layouts and damaged input |
 | `alat/aplikasi/uji_kartu.ps1` (administrator) | The whole SD card process, written to a virtual disk |
 | `python alat/firmware/uji_baca.py`, `uji_dxe.py` | The firmware reader, including damaged file systems and failing hardware |
+| `python alat/android/uji_mesin.py` | The Android engine's registry editor, boot menu, partition table and FAT32 writer, read back by Windows' own registry library and compared with a card made by the PC app |
+| `python alat/android/uji_citra.py` | The same `boot.img` tests as above, for the Android code |
+| `python alat/android/uji_unduh.py` | The Windows download with a server that drops connections or sends wrong data |
+| `python alat/android/uji_padat.py`, `uji_perangkat.py` | Compact files and the layer that writes the card; both run on a connected phone without root |
+| `alat/android/periksa_kartu.ps1`, `cocokkan_windows.ps1` (administrator) | A card made on the phone, copied to the PC with `ambil_kartu.py`: `chkdsk`, `bcdedit`, `dism`, and every file compared with Microsoft's own list (`uji/daftar_wim.c`): SHA-1, permissions, times, short names, hard links |
 | `uji_tiruan.sh` in each driver folder | The Windows drivers against a fake kernel, radio and router |
 
 Some of them need the firmware of your own phone in `firmware-hp/` and the files `alat/bare/kemas_fw.py` makes from it. Those files belong to the vendor, so they are not in this repository. Please do not upload them.
