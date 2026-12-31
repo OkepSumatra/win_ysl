@@ -14,7 +14,9 @@ Windows 11 ARM64 yang berjalan dari kartu microSD di Xiaomi Redmi S2 (Snapdragon
 > Ini percobaan, bukan produk jadi. Risiko flash ditanggung sendiri. Simpan dulu salinan `boot.img` asli dari ROM sebelum mulai.
 
 > [!NOTE]
-> **Versi 2.0 masih pratinjau.** Kemampuan di tabel di bawah sudah terbukti di HP sungguhan dengan versi sebelumnya. Bagian yang baru sejauh ini hanya diuji di PC: kartu SD buatan aplikasi, firmware yang dibaca dari HP, dan varian 3 GB. Rilis pertama terbit setelah semuanya dicoba di HP.
+> **Versi 2.1** sudah dicoba di Redmi S2 dengan RAM 4 GB. Yang belum pernah dicoba di HP: varian 3 GB, dan Windows selain 22000.318.
+>
+> **Masih memakai pratinjau 2.0?** Sebaiknya perbarui. UEFI-nya bisa crash kalau keyboard USB dicolok saat Windows tidak mau jalan. Di aplikasi Android, ketuk **Perbarui menu**; dengan aplikasi PC, buat lagi `boot.img`-nya lalu pasang. Kartu SD Windows-nya tidak perlu dibuat ulang.
 
 ## Yang sudah bisa
 
@@ -105,7 +107,7 @@ Sertakan catatan itu saat membuat issue. Isinya bisa memuat nama jaringan Wi-Fi.
 ## Perlu diketahui
 
 - Windows berjalan dalam **mode uji**, karena itu syarat untuk memuat driver buatan sendiri. Aplikasi menandatangani driver di PC atau HP pemakai sendiri dengan kunci yang dibuat khusus untuk kartu itu dan langsung dihapus.
-- Windows Update ditahan di versi 21H2. Versi yang lebih baru (24H2 ke atas) tidak bisa menyala di prosesor ini.
+- Windows Update ditahan di versi yang dipasang (21H2, kecuali memakai berkas sendiri). Versi 24H2 ke atas tidak bisa menyala di prosesor ini.
 - Windows bukan bagian dari proyek ini dan butuh lisensinya sendiri.
 - Mode tidur dimatikan, karena HP tidak bisa bangun darinya. Tombol power hanya mematikan dan menyalakan layar.
 

@@ -14,7 +14,9 @@ Windows 11 ARM64 running from the microSD card of a Xiaomi Redmi S2 (Snapdragon 
 > This is an experiment, not a finished product. You flash your phone at your own risk. Keep a copy of your ROM's original `boot.img` before you start.
 
 > [!NOTE]
-> **Version 2.0 is a preview.** The features in the table below were confirmed on a real phone with the previous build. The new parts have only been tested on a PC so far: the SD card made by the app, the firmware read from the phone, and the 3 GB model. The first release will be published once they have been tried on a phone.
+> **Version 2.1** has been tried on a Redmi S2 with 4 GB RAM. Not tried on a phone yet: the 3 GB model, and Windows versions other than 22000.318.
+>
+> **Coming from the 2.0 preview?** Please update. Its UEFI could crash when a USB keyboard was plugged in while Windows was not starting. In the Android app, tap **Update the menu**; with the PC app, create and flash the `boot.img` again. Your Windows SD card can stay as it is.
 
 ## What works
 
@@ -105,7 +107,7 @@ Please attach the logs when you open an issue. They can contain the name of your
 ## Good to know
 
 - Windows runs in **test mode**, which it needs to load self-made drivers. The app signs the drivers on your own PC or phone with a key that is created for your card and deleted right away.
-- Windows Update is held at version 21H2. Newer versions (24H2 and later) cannot start on this processor.
+- Windows Update is held at the version you installed (21H2 unless you used your own file). Version 24H2 and later cannot start on this processor.
 - Windows is not part of this project and needs its own licence.
 - Sleep is turned off, because the phone cannot wake from it. The power button only switches the screen.
 
