@@ -2,7 +2,8 @@
      mesin info                                             keadaan HP dan kartu, baris "nama=isi"
      mesin baca <partisi> <berkas>                          menyalin partisi ke berkas
      mesin tulis <partisi> <berkas baru> <berkas lama>      menulis partisi hanya kalau isinya masih sama dengan salinan lama; dibaca ulang, dan dikembalikan kalau gagal
-     mesin kartu <kartu> <esd> <isi> <status>               membuat kartu SD Windows (jalan sendiri di belakang, kemajuannya di berkas status)
+     mesin esd <berkas>                                     isi berkas Windows (.esd atau .wim) pilihan pemakai: edisi, versi, bahasa, dan bisa tidaknya dipakai di HP ini
+     mesin kartu <kartu> <esd> <gambar> <isi> <status>      membuat kartu SD Windows dari gambar nomor sekian (jalan sendiri di belakang, kemajuannya di berkas status)
      mesin driver <kartu> <isi> <status>                    hanya mengganti driver di kartu yang sudah berisi Windows
    Kartu juga boleh berupa berkas biasa (untuk uji). Membuat <status>.batal membatalkan pekerjaan. */
 #include <dirent.h>
@@ -29,7 +30,8 @@
 #define EFI_AWAL 32768u                    /* sektor; MSR 16 MiB di depannya, sama dengan susunan diskpart */
 #define EFI_N 614400u
 #define WIN_AWAL 647168u
-#define GAMBAR 6                           /* Windows 11 Pro di berkas ESD */
+#define BUILD_MIN 22000                    /* Windows 11 21H2: driver Wi-Fi-nya butuh ini */
+#define BUILD_MAKS 25900                   /* mulai sini Windows memakai instruksi atomik ARMv8.1 yang tidak ada di Cortex-A53 */
 int mkntfs_main(int, char **);
 extern int optind; extern bool ntfs_3g_padat;
 volatile bool batal;
@@ -90,16 +92,30 @@ static bool buka(const char *kartu, bool tulis)
 }
 
 /* ---- Windows dari berkas ESD ---- */
+static const char *sifat_win(WIMStruct *w, int g, const char *n) { const char *s = wimlib_get_image_property(w, g, n); return s ? s : ""; }
+static const char *tolak(WIMStruct *w, int g)      /* NULL = Windows ini bisa dicoba di Redmi S2 */
+{
+    const char *j = sifat_win(w, g, "WINDOWS/INSTALLATIONTYPE"), *e = sifat_win(w, g, "WINDOWS/EDITIONID"), *a = sifat_win(w, g, "WINDOWS/ARCH"); int b = atoi(sifat_win(w, g, "WINDOWS/VERSION/BUILD"));
+    if (!*e || (*j && strcmp(j, "Client")) || !strcmp(e, "WindowsPE")) return "bukan-pemasangan"; if (strcmp(a, "12")) return "bukan-arm64"; return b < BUILD_MIN ? "terlalu-lama" : b >= BUILD_MAKS ? "terlalu-baru" : NULL;
+}
+static void bidang(const char *s) { putchar('|'); for (; *s; s++) putchar(*s == '|' || *s == '\n' || *s == '\r' ? ' ' : *s); }
+static int isi_esd(const char *j)
+{
+    WIMStruct *w = NULL; struct wimlib_wim_info i; struct stat s; if (stat(j, &s) || !S_ISREG(s.st_mode)) return printf("sebab=hilang\nrinci=%s\n", strerror(errno)), 1; int r = wimlib_global_init(0); if (!r) r = wimlib_open_wim(j, 0, &w); if (!r) r = wimlib_get_wim_info(w, &i);
+    if (r) return printf("sebab=%s\nrinci=%s\n", r == WIMLIB_ERR_NOT_A_WIM_FILE ? "bukan-windows" : "rusak", wimlib_get_error_string((enum wimlib_error_code)r)), 1; printf("ukuran=%lld\njumlah=%u\n", (long long)s.st_size, i.image_count);
+    for (int g = 1; g <= (int)i.image_count; g++) { const char *t = tolak(w, g), *n = sifat_win(w, g, "DISPLAYNAME"); printf("g%d=%s", g, t ? t : "baik"); bidang(sifat_win(w, g, "WINDOWS/EDITIONID")); bidang(sifat_win(w, g, "WINDOWS/VERSION/BUILD")); bidang(sifat_win(w, g, "WINDOWS/VERSION/SPBUILD")); bidang(sifat_win(w, g, "WINDOWS/LANGUAGES/DEFAULT")); bidang(*n ? n : sifat_win(w, g, "NAME")); puts(""); }
+    wimlib_free(w); return 0;
+}
 static enum wimlib_progress_status kemajuan(enum wimlib_progress_msg m, union wimlib_progress_info *i, void *x)
 {
     if (m == WIMLIB_PROGRESS_MSG_EXTRACT_FILE_STRUCTURE) maju(i->extract.current_file_count, i->extract.end_file_count);
     else if (m == WIMLIB_PROGRESS_MSG_EXTRACT_STREAMS) { if (strcmp(S.langkah, "pasang")) { kartu_tahan(false); langkah("pasang", i->extract.total_bytes); } maju(i->extract.completed_bytes, i->extract.total_bytes); }
     return batal ? WIMLIB_PROGRESS_STATUS_ABORT : WIMLIB_PROGRESS_STATUS_CONTINUE;
 }
-static bool pasang(WIMStruct *w)
+static bool pasang(WIMStruct *w, int gambar)
 {
     char sektor[24]; snprintf(sektor, sizeof sektor, "%u", WIN_AWAL); char *a[] = {"mkntfs", "-Q", "-F", "-s", "512", "-c", "4096", "-p", sektor, "-H", "255", "-S", "63", "-L", "WINDOWS_SD", "kartu", NULL}; optind = 1; langkah("format", 0);
-    if (mkntfs_main(sizeof a / sizeof *a - 1, a)) return gagal("format", "%s", strerror(errno)); fflush(stdout); langkah("berkas", 0); kartu_tahan(true); ntfs_3g_padat = !getenv("WINYSL_BIASA"); int r = wimlib_extract_image(w, GAMBAR, "kartu", WIMLIB_EXTRACT_FLAG_NTFS); padat_selesai(); if (r) return gagal("pasang", "%s (%s)", wimlib_get_error_string((enum wimlib_error_code)r), strerror(errno)); return !batal || gagal("batal", "-");
+    if (mkntfs_main(sizeof a / sizeof *a - 1, a)) return gagal("format", "%s", strerror(errno)); fflush(stdout); langkah("berkas", 0); kartu_tahan(true); ntfs_3g_padat = !getenv("WINYSL_BIASA"); int r = wimlib_extract_image(w, gambar, "kartu", WIMLIB_EXTRACT_FLAG_NTFS); padat_selesai(); bool rusak = r == WIMLIB_ERR_INVALID_RESOURCE_HASH || r == WIMLIB_ERR_DECOMPRESSION || r == WIMLIB_ERR_UNEXPECTED_END_OF_FILE || r == WIMLIB_ERR_INVALID_METADATA_RESOURCE || r == WIMLIB_ERR_RESOURCE_NOT_FOUND; if (r) return gagal(rusak ? "esd" : "pasang", "%s (%s)", wimlib_get_error_string((enum wimlib_error_code)r), strerror(errno)); return !batal || gagal("batal", "-");
 }
 
 /* ---- penyesuaian untuk Redmi S2 ---- */
@@ -113,7 +129,7 @@ static bool setel_sysprep(struct volume *v)
 {
     static const char j[] = "/Windows/System32/Sysprep/ActionFiles/Specialize.xml"; u32 n; char *b = (char *)nt_baca(v, j, &n), *t = b; if (!b) return gagal("setel", "Specialize.xml tidak terbaca"); int buang = 0;
     while ((t = strstr(t, "<imaging exclude="))) { char *z = strstr(t, "</imaging>"); if (!z) break; z += 10; char s = *z; *z = 0; bool kena = strcasestr(t, "spbcd") != NULL; *z = s; if (!kena) { t = z; continue; } while (*z == ' ' || *z == '\t' || *z == '\r' || *z == '\n') z++; memmove(t, z, (size_t)(b + n - z) + 1); n -= (u32)(z - t); buang++; }
-    bool ok = buang == 3 && !strcasestr(b, "spbcd") && !nt_tulis(v, j, b, n); free(b); return ok || gagal("setel", "Specialize.xml lain dari yang diuji (%d)", buang);
+    bool ok = !strcasestr(b, "spbcd") && (!buang || !nt_tulis(v, j, b, n)); fprintf(stderr, "Specialize.xml: %d langkah BCD dibuang\n", buang); free(b); return ok || gagal("setel", "Specialize.xml lain dari yang diuji (%d)", buang);
 }
 
 /* berkas boot untuk partisi EFI diambil dari Windows yang baru dipasang */
@@ -149,12 +165,13 @@ static bool setel(const char *isi, struct boot *q)
 
 static bool periksa(void) { langkah("siram", 0); if (kartu_siram()) return gagal("tulis", "fsync: %s", strerror(errno)); langkah("periksa", 0); u64 di = 0; s64 r = kartu_periksa(maju, &di); if (batal) return gagal("batal", "-"); if (r < 0) return gagal("baca", "%s", strerror(errno)); return !r || gagal("kartu-rusak", "%lld blok berbeda, mulai byte %llu", (long long)r, (unsigned long long)di); }
 
-static bool kerja_kartu(const char *kartu, const char *esd, const char *isi)
+static bool kerja_kartu(const char *kartu, const char *esd, int gambar, const char *isi)
 {
     static const u8 jenis[3][16] = {{0x16, 0xE3, 0xC9, 0xE3, 0x5C, 0x0B, 0xB8, 0x4D, 0x81, 0x7D, 0xF9, 0x2D, 0xF0, 0x02, 0x15, 0xAE}, {0x28, 0x73, 0x2A, 0xC1, 0x1F, 0xF8, 0xD2, 0x11, 0xBA, 0x4B, 0x00, 0xA0, 0xC9, 0x3E, 0xC9, 0x3B}, {0xA2, 0xA0, 0xD0, 0xEB, 0xE5, 0xB9, 0x33, 0x44, 0x87, 0xC0, 0x68, 0xB6, 0xB7, 0x26, 0x99, 0xC7}};
     WIMStruct *w = NULL; struct boot q = {0}; bool ok = false; if (wimlib_global_init(0)) return gagal("esd", "wimlib"); wimlib_set_print_errors(true); int r = wimlib_open_wim_with_progress(esd, 0, &w, kemajuan, NULL); if (r) return gagal("esd", "%s", wimlib_get_error_string((enum wimlib_error_code)r));
-    const char *ed = wimlib_get_image_property(w, GAMBAR, "WINDOWS/EDITIONID"), *ar = wimlib_get_image_property(w, GAMBAR, "WINDOWS/ARCH"), *sp = wimlib_get_image_property(w, GAMBAR, "WINDOWS/VERSION/SPBUILD"), *bl = wimlib_get_image_property(w, GAMBAR, "WINDOWS/VERSION/BUILD");
-    if (!ed || strcmp(ed, "Professional") || !ar || strcmp(ar, "12") || !bl || strcmp(bl, "22000") || !sp || strcmp(sp, "318")) { gagal("esd", "%s %s %s.%s", ed ? ed : "?", ar ? ar : "?", bl ? bl : "?", sp ? sp : "?"); goto usai; }
+    struct wimlib_wim_info wi; const char *t = wimlib_get_wim_info(w, &wi) || gambar < 1 || gambar > (int)wi.image_count ? "gambar" : tolak(w, gambar);
+    fprintf(stderr, "Windows: gambar %d, %s %s.%s %s\n", gambar, sifat_win(w, gambar, "WINDOWS/EDITIONID"), sifat_win(w, gambar, "WINDOWS/VERSION/BUILD"), sifat_win(w, gambar, "WINDOWS/VERSION/SPBUILD"), sifat_win(w, gambar, "WINDOWS/LANGUAGES/DEFAULT"));
+    if (t) { gagal("esd", "%s", t); goto usai; } struct stat se, sk; if (!stat(esd, &se) && !stat(kartu, &sk) && S_ISBLK(sk.st_mode) && milik_kartu(major(se.st_dev), minor(se.st_dev), kartu)) { gagal("esd-di-kartu", "-"); goto usai; }      /* berkasnya akan ikut terhapus */
     if (!buka(kartu, true)) goto usai; if (K.ukuran < KARTU_MIN) { gagal("kartu-kecil", "%llu", (unsigned long long)K.ukuran); goto usai; } u64 sektor = K.ukuran / 512, akhir = (sektor - 34) / 2048 * 2048; fprintf(stderr, "kartu %s, %llu byte\n", kartu, (unsigned long long)K.ukuran);
     u8 disk[16], *kosong = calloc(1, MIB); struct partisi p[3] = {{.awal = 34, .akhir = EFI_AWAL - 1, .nama = "Microsoft reserved partition"}, {.awal = EFI_AWAL, .akhir = EFI_AWAL + EFI_N - 1, .nama = "EFI system partition"}, {.awal = WIN_AWAL, .akhir = akhir - 1, .nama = "Basic data partition"}};
     acak(disk, 16); for (int i = -1; i < 3; i++) { u8 *g = i < 0 ? disk : p[i].id; if (i >= 0) { acak(g, 16); memcpy(p[i].jenis, jenis[i], 16); } g[7] = (g[7] & 15) | 0x40; g[8] = (g[8] & 0x3F) | 0x80; }
@@ -162,7 +179,7 @@ static bool kerja_kartu(const char *kartu, const char *esd, const char *isi)
     langkah("hapus", 0); for (u64 o = 0; !K.maya && o < K.ukuran && !batal; o += 1ull << 30)      /* kartu dikosongkan dulu: kartu yang penuh sering macet beberapa detik di tengah penulisan. Tidak didukung = dilewati */
     { u64 r[2] = {o, K.ukuran - o < 1ull << 30 ? K.ukuran - o : 1ull << 30}; if (ioctl(K.fd, BLKDISCARD, r)) { fprintf(stderr, "BLKDISCARD: %s\n", strerror(errno)); break; } maju(o + r[1], K.ukuran); }
     if (!kosong || kartu_tulis(0, kosong, MIB) || kartu_tulis(K.ukuran - MIB, kosong, MIB) || kartu_siram()) { free(kosong); gagal("tulis", "%s", strerror(errno)); goto usai; } free(kosong); if (!K.maya) ioctl(K.fd, BLKRRPART, 0);
-    kartu_wilayah((u64)WIN_AWAL * 512, (akhir - WIN_AWAL) * 512); if (!pasang(w)) goto usai; wimlib_free(w); w = NULL; if (!setel(isi, &q) || !tulis_efi(&q, disk, p)) goto usai; buang_boot(&q); if (!periksa()) goto usai;
+    kartu_wilayah((u64)WIN_AWAL * 512, (akhir - WIN_AWAL) * 512); if (!pasang(w, gambar)) goto usai; wimlib_free(w); w = NULL; if (!setel(isi, &q) || !tulis_efi(&q, disk, p)) goto usai; buang_boot(&q); if (!periksa()) goto usai;
     static u8 k[17408], e[16896], b[17408]; gpt_buat(k, e, sektor, disk, p, 3); langkah("tutup", 0); if (kartu_tulis(K.ukuran - sizeof e, e, sizeof e) || kartu_tulis(0, k, sizeof k) || kartu_siram()) { gagal("tulis", "tabel partisi: %s", strerror(errno)); goto usai; }
     if (!K.maya) ioctl(K.fd, BLKFLSBUF, 0); posix_fadvise(K.fd, 0, 0, POSIX_FADV_DONTNEED); if (kartu_baca(0, b, sizeof k) || memcmp(b, k, sizeof k) || kartu_baca(K.ukuran - sizeof e, b, sizeof e) || memcmp(b, e, sizeof e)) { gagal("kartu-rusak", "tabel partisi tidak tersimpan"); goto usai; } if (!K.maya && ioctl(K.fd, BLKRRPART, 0)) fprintf(stderr, "BLKRRPART: %s\n", strerror(errno)); ok = true;
 usai:
@@ -232,11 +249,11 @@ int main(int argc, char **argv)
 {
     ruang_utama();
     if (argc == 2 && !strcmp(argv[1], "info")) return info(); if (argc == 4 && !strcmp(argv[1], "baca")) return salin_baca(argv[2], argv[3]); if (argc == 5 && !strcmp(argv[1], "tulis")) return salin_tulis(argv[2], argv[3], argv[4]);
-    bool k = argc == 6 && !strcmp(argv[1], "kartu"), d = argc == 5 && !strcmp(argv[1], "driver"); if (!k && !d) return fprintf(stderr, "mesin info | baca | tulis | kartu | driver\n"), 2;
+    if (argc == 3 && !strcmp(argv[1], "esd")) return isi_esd(argv[2]); bool k = argc == 7 && !strcmp(argv[1], "kartu"), d = argc == 5 && !strcmp(argv[1], "driver"); if (!k && !d) return fprintf(stderr, "mesin info | baca | tulis | esd | kartu | driver\n"), 2;
     const char *status = argv[argc - 1]; char j[512]; snprintf(S.berhenti, sizeof S.berhenti, "%s.batal", status); unlink(S.berhenti); S.f = open(status, O_WRONLY | O_CREAT | O_CLOEXEC, 0644); if (S.f < 0) return perror(status), 1; S.mulai = time(NULL); tulis_status(); fchmod(S.f, 0644);
     snprintf(j, sizeof j, "%s.catatan", status); fflush(NULL); pid_t p = fork(); if (p < 0) return perror("fork"), 1; if (p) { printf("pid=%d\n", p); return 0; } setsid(); signal(SIGPIPE, SIG_IGN); signal(SIGHUP, SIG_IGN); chdir("/");
     int c = open(j, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644), nol = open("/dev/null", O_RDONLY); if (c >= 0) { fchmod(c, 0644); dup2(c, 1); dup2(c, 2); } if (nol >= 0) dup2(nol, 0); setvbuf(stderr, NULL, _IOLBF, 0); setvbuf(stdout, NULL, _IOLBF, 0); umask(022);
     int bangun = open("/sys/power/wake_lock", O_WRONLY | O_CLOEXEC); if (bangun >= 0) { if (write(bangun, "winysl", 6) != 6) perror("wake_lock"); close(bangun); } pthread_t th; pthread_create(&th, NULL, pelapor, NULL);
-    bool ok = k ? kerja_kartu(argv[2], argv[3], argv[4]) : kerja_driver(argv[2], argv[3]); langkah(ok ? "selesai" : "gagal", 0); S.usai = true; pthread_join(th, NULL); tulis_status();
+    bool ok = k ? kerja_kartu(argv[2], argv[3], atoi(argv[4]), argv[5]) : kerja_driver(argv[2], argv[3]); langkah(ok ? "selesai" : "gagal", 0); S.usai = true; pthread_join(th, NULL); tulis_status();
     bangun = open("/sys/power/wake_unlock", O_WRONLY | O_CLOEXEC); if (bangun >= 0) { if (write(bangun, "winysl", 6) != 6) perror("wake_unlock"); close(bangun); } return !ok;
 }

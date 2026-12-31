@@ -3,6 +3,7 @@ package io.github.okepsumatra.winysl;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -19,13 +20,17 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
-import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -102,7 +107,7 @@ public final class Utama extends Activity {
         String j = T.t("Menu Android / Windows", "Android / Windows menu");
         if (galatBoot != null) { LinearLayout c = kartu(j, r.merah, galatBoot, null); tombol(c, false, T.t("Periksa lagi", "Check again"), v -> { galatBoot = null; periksa(); }); return; } if (adaMenu == null) { LinearLayout c = r.kartu(); TextView t = r.tulisan(18, r.teks, true); t.setText(j); c.addView(t, r.lebar(0)); View b = baris(T.t("Memeriksa partisi boot", "Checking the boot partition")); c.addView(b, r.lebar(10)); isi.addView(c, r.lebar(16)); return; }
         if (!adaMenu) { LinearLayout c = kartu(j, r.redup, T.t("Belum dipasang", "Not installed"), T.t("Menunya ditambahkan ke partisi boot. ROM, kernel, dan root tetap sama.", "The menu is added to the boot partition. Your ROM, kernel and root stay as they are.")); tombol(c, true, T.t("Pasang menu", "Install the menu"), v -> tanyaMenu()); return; }
-        LinearLayout c = kartu(j, menuBaru ? r.hijau : r.kuning, menuBaru ? T.t("Terpasang", "Installed") : T.t("Terpasang, tetapi versinya lama", "Installed, but an older version"), menuBaru ? null : T.t("Kartu Windows buatan versi ini butuh menu yang baru, supaya suara dan Wi-Fi jalan.", "Windows cards made by this version need the new menu for sound and Wi-Fi."));
+        LinearLayout c = kartu(j, menuBaru ? r.hijau : r.kuning, menuBaru ? T.t("Terpasang", "Installed") : T.t("Terpasang, tetapi versinya lama", "Installed, but an older version"), menuBaru ? "1".equals(info.get("windows")) ? null : T.t("Menu ini hanya pembukanya. Windows ada di kartu SD, jadi buat dulu kartunya di bawah sebelum memilih Windows.", "The menu only opens Windows. Windows itself lives on the SD card, so create the card below before you choose Windows.") : T.t("Kartu Windows buatan versi ini butuh menu yang baru, supaya suara dan Wi-Fi jalan.", "Windows cards made by this version need the new menu for sound and Wi-Fi."));
         if (!menuBaru) tombol(c, true, T.t("Perbarui menu", "Update the menu"), v -> tanyaMenu()); tombol(c, false, T.t("Lepas menu", "Remove the menu"), v -> tanya(T.t("Lepas menu?", "Remove the menu?"), T.t("HP akan langsung masuk Android lagi. Kartu SD Windows tidak diubah.", "The phone will go straight to Android again. The Windows SD card is not changed."), T.t("Lepas", "Remove"), () -> mulai("lepas", null)));
     }
     private void tanyaMenu() { tanya(T.t("Tulis partisi boot?", "Write the boot partition?"), adaMenu ? T.t("Menu lama diganti dengan yang baru. Kernel, ramdisk, dan root tidak berubah.", "The old menu is replaced with the new one. Kernel, ramdisk and root do not change.") : T.t("Salinan boot.img yang sekarang disimpan dulu di Download/WindowsRedmiS2. Menunya bisa dilepas lagi kapan saja dari sini.", "A copy of the current boot.img is first saved in Download/WindowsRedmiS2. The menu can be removed here at any time."), adaMenu ? T.t("Perbarui", "Update") : T.t("Pasang", "Install"), () -> mulai("pasang", null)); }
@@ -111,15 +116,43 @@ public final class Utama extends Activity {
         String j = T.t("Kartu SD Windows", "Windows SD card"), nama = info.get("kartu"); if (nama == null) { LinearLayout c = kartu(j, r.redup, T.t("Belum ada kartu SD di HP", "There is no SD card in the phone"), T.t("Pakai kartu 32 GB atau lebih. Makin cepat kartunya, makin lancar Windows-nya.", "Use a card of 32 GB or more. The faster the card, the smoother Windows runs.")); tombol(c, false, T.t("Periksa lagi", "Check again"), v -> periksa()); return; }
         String k = info.getOrDefault("nama", "?") + ", " + gb(info); long n = Long.parseLong(info.getOrDefault("ukuran", "0")); if (n < 29_000_000_000L) { kartu(j, r.merah, k, T.t("Kartunya terlalu kecil. Butuh 32 GB atau lebih.", "The card is too small. 32 GB or more is needed.")); return; }
         boolean ada = "1".equals(info.get("windows")); LinearLayout c = kartu(j, ada ? r.hijau : r.redup, k + (ada ? T.t(", sudah berisi Windows", ", holds Windows") : T.t(", belum berisi Windows", ", no Windows yet")), ada ? null : T.t("Windows 11 diunduh dari Microsoft (3,9 GB), lalu dipasang ke kartu lengkap dengan driver. Biasanya 15 sampai 40 menit sesudah unduhan selesai.", "Windows 11 is downloaded from Microsoft (3.9 GB) and installed on the card with all drivers. Usually 15 to 40 minutes after the download."));
-        tombol(c, !ada, ada ? T.t("Buat ulang kartunya", "Create the card again") : T.t("Buat kartu Windows", "Create the Windows card"), v -> tanyaKartu(k)); if (ada) tombol(c, false, T.t("Ganti driver saja", "Replace the drivers only"), v -> tanya(T.t("Ganti driver?", "Replace the drivers?"), T.t("Driver Redmi S2 di kartu ini diganti dengan versi di aplikasi. Data dan program di Windows tetap ada. Matikan Windows dengan Shut down dulu sebelumnya.", "The Redmi S2 drivers on this card are replaced with the ones in this app. Your Windows data and programs stay. Shut Windows down properly first."), T.t("Ganti", "Replace"), () -> mulai("driver", null)));
+        tombol(c, !ada, ada ? T.t("Buat ulang kartunya", "Create the card again") : T.t("Buat kartu Windows", "Create the Windows card"), v -> tanyaKartu(k, null)); tombol(c, false, T.t("Pakai berkas .esd sendiri", "Use your own .esd file"), v -> pilihEsd()); if (ada) tombol(c, false, T.t("Ganti driver saja", "Replace the drivers only"), v -> tanya(T.t("Ganti driver?", "Replace the drivers?"), T.t("Driver Redmi S2 di kartu ini diganti dengan versi di aplikasi. Data dan program di Windows tetap ada. Matikan Windows dengan Shut down dulu sebelumnya.", "The Redmi S2 drivers on this card are replaced with the ones in this app. Your Windows data and programs stay. Shut Windows down properly first."), T.t("Ganti", "Replace"), () -> mulai("driver", null)));
     }
 
-    private void tanyaKartu(String k) {
-        LinearLayout l = r.tegak(); l.setPadding(r.dp(24), r.dp(10), r.dp(24), 0); TextView t = r.tulisan(15, r.teks, false); boolean seluler = getSystemService(ConnectivityManager.class).isActiveNetworkMetered(), perlu = !Unduh.siap(getFilesDir());
-        t.setText(T.t("Semua isi kartu " + k + " akan DIHAPUS dan tidak bisa dikembalikan.", "Everything on the card " + k + " will be ERASED and cannot be recovered.") + (perlu && seluler ? T.t("\n\nHP sedang memakai internet berbayar. Unduhannya 3,9 GB.", "\n\nThe phone is on a metered connection. The download is 3.9 GB.") : "")); l.addView(t); TextView q = r.tulisan(14, r.redup, false); q.setText(T.t("Nama akun di Windows", "Account name in Windows")); l.addView(q, r.lebar(16));
+    /* ---- Windows ARM64 yang diunduh pemakai sendiri ---- */
+    private static final int PILIH_ESD = 2;
+    private void pilihEsd() {
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_LOCAL_ONLY, true), PILIH_ESD); }
+        catch (ActivityNotFoundException e) { kabari(T.t("Tidak ada pemilih berkas", "No file picker"), T.t("HP ini tidak punya aplikasi pemilih berkas bawaan Android.", "This phone has no Android file picker.")); }
+    }
+    @Override protected void onActivityResult(int minta, int hasil, Intent d) { super.onActivityResult(minta, hasil, d); if (minta == PILIH_ESD && hasil == RESULT_OK && d != null && d.getData() != null) periksaEsd(d.getData()); }
+    private void kabari(String judul, String s) { new AlertDialog.Builder(this).setTitle(judul).setMessage(s).setPositiveButton(T.t("Tutup", "Close"), null).show(); }
+    private void periksaEsd(Uri u) {
+        LinearLayout l = r.tegak(); l.setPadding(r.dp(24), r.dp(20), r.dp(24), r.dp(20)); l.addView(baris(T.t("Memeriksa berkas Windows", "Checking the Windows file"))); AlertDialog t = new AlertDialog.Builder(this).setView(l).setCancelable(false).show();
+        new Thread(() -> {
+            Esd e = null; String galat = null, kartu = null;
+            try { e = Esd.baca(this, u); Map<String, String> i = Akar.info(this); if (i != null && i.get("kartu") != null) kartu = i.getOrDefault("nama", "?") + ", " + gb(i); } catch (Salah x) { galat = x.getMessage(); } catch (InterruptedException x) { galat = T.t("Dibatalkan.", "Cancelled."); }
+            final Esd f = e; final String g = galat, k = kartu; h.post(() -> { if (isFinishing() || isDestroyed()) return; t.dismiss(); if (f == null) kabari(T.t("Berkas ini tidak bisa dipakai", "This file cannot be used"), g); else if (k == null) kabari(T.t("Belum ada kartu SD di HP", "There is no SD card in the phone"), T.t("Pasang kartu 32 GB atau lebih, lalu pilih berkasnya lagi.", "Insert a card of 32 GB or more, then choose the file again.")); else tanyaKartu(k, f); });
+        }, "esd").start();
+    }
+
+    /** esd null = Windows yang diunduh aplikasi ini. */
+    private void tanyaKartu(String k, Esd esd) {
+        LinearLayout l = r.tegak(); l.setPadding(r.dp(24), r.dp(10), r.dp(24), 0); TextView t = r.tulisan(15, r.teks, false); boolean seluler = getSystemService(ConnectivityManager.class).isActiveNetworkMetered(), perlu = esd == null && !Unduh.siap(getFilesDir()); int[] pilih = {0};
+        t.setText(T.t("Semua isi kartu " + k + " akan DIHAPUS dan tidak bisa dikembalikan.", "Everything on the card " + k + " will be ERASED and cannot be recovered.") + (perlu && seluler ? T.t("\n\nHP sedang memakai internet berbayar. Unduhannya 3,9 GB.", "\n\nThe phone is on a metered connection. The download is 3.9 GB.") : "")); l.addView(t);
+        if (esd != null) {
+            TextView w = r.tulisan(15, r.teks, false), c = r.tulisan(14, r.kuning, false); List<String> n = new ArrayList<>(); for (Esd.Edisi x : esd.edisi) n.add(x.nama); for (int i = 0; i < esd.edisi.size(); i++) if (esd.edisi.get(i).edisi.equals("Professional")) { pilih[0] = i; break; }
+            Runnable isikan = () -> { Esd.Edisi x = esd.edisi.get(pilih[0]); w.setText(x.nama + ", ARM64, " + x.versi() + ", " + x.bahasa + "\n" + esd.nama); c.setText(T.t("Versi ini belum pernah dicoba di Redmi S2, jadi belum tentu jalan. Yang sudah terbukti: Windows 11 Pro 22000.318.", "This version has never been tried on the Redmi S2, so it may not work. Proven so far: Windows 11 Pro 22000.318.")); c.setVisibility(x.diuji() ? View.GONE : View.VISIBLE); }; isikan.run(); l.addView(w, r.lebar(14));
+            if (n.size() > 1) {
+                Spinner s = new Spinner(this); ArrayAdapter<String> a = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, n); a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item); s.setAdapter(a); s.setSelection(pilih[0]); s.setMinimumHeight(r.dp(48)); l.addView(s, r.lebar(4));
+                s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() { @Override public void onItemSelected(AdapterView<?> p, View v, int i, long id) { pilih[0] = i; isikan.run(); } @Override public void onNothingSelected(AdapterView<?> p) { } });
+            }
+            l.addView(c, r.lebar(8));
+        }
+        TextView q = r.tulisan(14, r.redup, false); q.setText(T.t("Nama akun di Windows", "Account name in Windows")); l.addView(q, r.lebar(16));
         EditText e = new EditText(this); e.setText(getPreferences(MODE_PRIVATE).getString("nama", "Redmi")); e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); e.setSingleLine(true); e.setFilters(new InputFilter[] {new InputFilter.LengthFilter(20)}); e.setTextColor(r.teks); e.setMinHeight(r.dp(48)); l.addView(e, r.lebar(0));
-        AlertDialog d = new AlertDialog.Builder(this).setTitle(T.t("Buat kartu Windows?", "Create the Windows card?")).setView(l).setNegativeButton(T.t("Batal", "Cancel"), null).setPositiveButton(T.t("Hapus dan buat", "Erase and create"), null).show(); d.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(r.merah);
-        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { String n = e.getText().toString().trim(); if (!Siapkan.namaSah(n)) { e.setError(T.t("Hanya huruf, angka, spasi, garis bawah, dan tanda hubung.", "Only letters, digits, spaces, underscores and hyphens.")); return; } getPreferences(MODE_PRIVATE).edit().putString("nama", n).apply(); d.dismiss(); mulai("kartu", n); });
+        ScrollView gulung = new ScrollView(this); gulung.addView(l); AlertDialog d = new AlertDialog.Builder(this).setTitle(T.t("Buat kartu Windows?", "Create the Windows card?")).setView(gulung).setNegativeButton(T.t("Batal", "Cancel"), null).setPositiveButton(T.t("Hapus dan buat", "Erase and create"), null).show(); d.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(r.merah);
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> { String n = e.getText().toString().trim(); if (!Siapkan.namaSah(n)) { e.setError(T.t("Hanya huruf, angka, spasi, garis bawah, dan tanda hubung.", "Only letters, digits, spaces, underscores and hyphens.")); return; } getPreferences(MODE_PRIVATE).edit().putString("nama", n).apply(); d.dismiss(); mulai("kartu", n, esd == null ? null : esd.jalur, esd == null ? Esd.BAWAAN : esd.edisi.get(pilih[0])); });
     }
 
     private void kartuBerkas() {
@@ -133,7 +166,8 @@ public final class Utama extends Activity {
 
     private void tanya(String judul, String s, String ya, Runnable k) { new AlertDialog.Builder(this).setTitle(judul).setMessage(s).setNegativeButton(T.t("Batal", "Cancel"), null).setPositiveButton(ya, (d, w) -> k.run()).show(); }
     private void restart() { tanya(T.t("Restart HP?", "Restart the phone?"), T.t("Di menu yang muncul, pilih Windows atau Android.", "Choose Windows or Android in the menu that appears."), T.t("Restart", "Restart"), () -> new Thread(() -> { try { Akar.jalankan("sync; svc power reboot || reboot", 20); } catch (InterruptedException ignored) { } }).start()); }
-    private void mulai(String kerja, String nama) {
-        if (Layanan.K.kerja != null) return; if (kerja.equals("kartu") && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1); gambarTerakhir = ""; Layanan.mulai(this, kerja, nama);
+    private void mulai(String kerja, String nama) { mulai(kerja, nama, null, Esd.BAWAAN); }
+    private void mulai(String kerja, String nama, String esd, Esd.Edisi w) {
+        if (Layanan.K.kerja != null) return; if (kerja.equals("kartu") && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1); gambarTerakhir = ""; Layanan.mulai(this, kerja, nama, esd, w);
     }
 }

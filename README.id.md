@@ -52,7 +52,16 @@ Pasang `WindowsRedmiS2.apk` dari [Releases](../../releases), buka, lalu izinkan 
 2. **Buat kartu Windows.** Pasang kartu SD ke HP. Aplikasi mengunduh Windows 11 ARM64 (3,9 GB) langsung dari Microsoft, memasangnya ke kartu lengkap dengan driver, lalu membaca ulang seluruh kartu. Biasanya 15 sampai 40 menit sesudah unduhan selesai. Aplikasinya boleh ditutup, tetapi HP sebaiknya tetap dicas.
 3. **Restart**, lalu pilih Windows. Lihat [Menjalankan Windows](#menjalankan-windows).
 
-Sesudah ganti ROM atau kernel, pasang menunya lagi. Kalau berkas Windows-nya (`22000.318…en-us.esd`) sudah pernah diunduh aplikasi PC, salin ke folder `Download` di HP dan aplikasi Android memakainya tanpa mengunduh ulang. Kalau kartunya sudah berisi Windows, **Ganti driver saja** hanya memperbarui driver dan tidak menyentuh yang lain.
+Sesudah ganti ROM atau kernel, pasang menunya lagi. Kalau kartunya sudah berisi Windows, **Ganti driver saja** hanya memperbarui driver dan tidak menyentuh yang lain.
+
+### Memakai berkas Windows sendiri
+
+Kalau Windows-nya sudah diunduh sendiri, ketuk **Pakai berkas .esd sendiri** lalu pilih berkasnya. Berkasnya dibaca di tempat, tidak disalin dan tidak diubah. Syaratnya:
+
+- Windows 11 **ARM64**. Nama berkas dari Microsoft biasanya memuat `A64`, misalnya `…CLIENTCONSUMER_RET_A64FRE_en-us.esd`. Berkas `.wim` juga bisa.
+- Versi 21H2, 22H2, atau 23H2. Yang sudah terbukti di HP ini baru 22000.318 Pro; untuk versi lain aplikasinya memberi peringatan.
+- Windows x64 ditolak, begitu juga 24H2 ke atas: Windows itu memakai instruksi prosesor yang tidak ada di Snapdragon 625.
+- Berkasnya disimpan di memori HP, bukan di kartu SD yang akan dihapus.
 
 ## Cara memasang dengan PC
 
@@ -85,6 +94,7 @@ Ketuk **Lepas menu** di aplikasi Android, atau pasang `boot.img` asli dari ROM l
 
 ## Kalau ada masalah
 
+- **"Windows tidak jalan":** UEFI tidak bisa memulai Windows dari kartu SD, dan layarnya menulis sebabnya. Yang paling sering, kartunya belum dibuat. `boot.img` hanya menambahkan menu; Windows-nya ada di kartu SD yang dibuat aplikasi ini. Kalau sebabnya lain, sertakan foto layar itu.
 - **Muncul layar galat atau layar hitam di Windows:** tahan Power sampai HP restart, lalu pilih Android. Android tidak terpengaruh.
 - **Tidak ada suara atau Wi-Fi:** catatannya ada di `C:\ysl\hasil.txt`, `C:\Windows\Temp\yslsuara.log`, dan `C:\Windows\Temp\yslwifi.log`. Untuk memasang ulang driver, jalankan `C:\ysl\pasang.cmd` sebagai administrator.
 - **"RAM belum didukung":** HP melaporkan susunan memori yang belum dikenal proyek ini, jadi Android yang dijalankan.

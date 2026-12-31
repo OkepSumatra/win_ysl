@@ -1,5 +1,5 @@
 """Bangun WindowsRedmiS2.exe: menu, UEFI, device tree dan paket driver dibekukan ke dalamnya, lalu dikompilasi dengan csc bawaan Windows.
-Pakai: bangun.py [image UEFI] [device tree] [hasil.exe]        (bawaan: boot-ysl-v15.img, dtb/uefi-ysl.dtb, WindowsRedmiS2.exe)"""
+Pakai: bangun.py [image UEFI] [device tree] [hasil.exe]        (bawaan: boot-ysl-v16.img, dtb/uefi-ysl.dtb, WindowsRedmiS2.exe)"""
 import hashlib, struct, subprocess, sys, zipfile, zlib
 from pathlib import Path
 SINI = Path(__file__).resolve().parent; AKAR = SINI.parent.parent; sys.path.insert(0, str(SINI.parent)); import buat_dualboot as D
@@ -49,6 +49,6 @@ def kompilasi(sumber, exe, o):
 
 
 if __name__ == "__main__":
-    uefi, dtb, exe = (Path(sys.argv[i + 1]) if len(sys.argv) > i + 1 else AKAR / n for i, n in enumerate(("boot-ysl-v15.img", "dtb/uefi-ysl.dtb", "WindowsRedmiS2.exe"))); o = D.KERJA / "aplikasi"; o.mkdir(parents=True, exist_ok=True)
+    uefi, dtb, exe = (Path(sys.argv[i + 1]) if len(sys.argv) > i + 1 else AKAR / n for i, n in enumerate(("boot-ysl-v16.img", "dtb/uefi-ysl.dtb", "WindowsRedmiS2.exe"))); o = D.KERJA / "aplikasi"; o.mkdir(parents=True, exist_ok=True)
     (o / "isi.bin").write_bytes(isi(uefi.read_bytes(), dtb.read_bytes())); ikon(o / "ikon.ico"); print("driver:", ", ".join(f"{n} {v.split(',')[1]}" for n, (v, _) in driver_zip(o / "driver.zip").items()))
     kompilasi([SINI / n for n in SUMBER], exe, o); print(exe, exe.stat().st_size, "byte, sha256", hashlib.sha256(exe.read_bytes()).hexdigest()[:16])

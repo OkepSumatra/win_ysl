@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 SINI = Path(__file__).resolve().parent; AKAR = SINI.parent.parent; sys.path[:0] = [str(SINI.parent), str(SINI.parent / "bare")]
 import buat_dualboot as D, lokal      # lokal.py: salin dari lokal.contoh.py
-UEFI, DTB = (AKAR / "boot-ysl-v15.img").read_bytes(), (AKAR / "dtb/uefi-ysl.dtb").read_bytes(); HAL = 2048
+UEFI, DTB = (AKAR / "boot-ysl-v16.img").read_bytes(), (AKAR / "dtb/uefi-ysl.dtb").read_bytes(); HAL = 2048
 ASLI = {k: Path(v) for k, v in lokal.BOOT.items()}
 os.environ["WINDOWSREDMIS2_LANG"] = "id"; rata = D.rata; NAMA = lambda: f"apl{os.getpid()}-{threading.get_ident()}"      # uji berjalan bersamaan, berkas antaranya tidak boleh bertabrakan
 
@@ -88,7 +88,7 @@ def uji_salah(exe, t):
         return f.read_bytes()
     kasus = [("berkas kosong", b"", "bukan boot.img"), ("berkas acak", acak, "bukan boot.img"), ("teks", teks("halo\n" * 900), "bukan boot.img"), ("lk2nd", Path(lokal.LK2ND).read_bytes(), "bukan lk2nd"), ("image UEFI", UEFI, "image UEFI"), ("boot-dualboot versi percobaan", None, "versi percobaan"),
              ("terpotong di kernel", a[:9_000_000], "terpotong"), ("terpotong di ramdisk", a[:-400_000], "terpotong"), ("satu bit kernel berubah", bytes(rusak), "rusak"), ("jumlah periksa gzip berubah", bytes(crc), "jumlah periksanya"), ("kepala versi 3", bytes(v3), "bergaya baru"), ("ukuran halaman aneh", bytes(hal), "ukuran halaman"),
-             ("HP lain", rakit_img(pendek, bytes(bukan), ram), "bukan untuk Redmi S2"), ("tanpa device tree", rakit_img(pendek, b"", ram), "tidak ada device tree"), ("kernel terlalu besar", rakit_img(besar, dtb, ram, tingkat=1), "terlalu besar"), ("ramdisk membuat hasil lewat 64 MiB", rakit_img(u, dtb, os.urandom(46 << 20)), "partisi boot"),
+             ("HP lain", rakit_img(pendek, bytes(bukan), ram), "bukan untuk Redmi S2"), ("tanpa device tree", rakit_img(pendek, b"", ram), "tidak ada device tree"), ("kernel terlalu besar", rakit_img(besar, dtb, ram, tingkat=1), "terlalu besar"), ("ramdisk membuat hasil lewat 64 MiB", rakit_img(u, dtb, os.urandom(49 << 20)), "partisi boot"),
              ("kernel 32-bit", rakit_img(bytes(arm), dtb, ram), "64-bit"), ("awal kernel aneh", rakit_img(bytes(awal), dtb, ram), "Awal kernel"), ("zip tanpa boot.img", zipa("system.img"), "tidak ada boot.img"), ("zip kernel", zipa("anykernel.sh", "Image.gz-dtb"), "AnyKernel"), ("zip terpotong", zipa("boot.img", "b", "c")[:-60], "zip ini rusak")]
     b = bytearray(D.susun(u, UEFI, DTB, nama=NAMA())[0]); struct.pack_into("<I", b, letak_muatan(b, len(u)) + 12, 0); lama = rakit_img(bytes(b), dtb, ram)      # versi percobaan: panjang kernel asli tidak dicatat
     def satu(i):
@@ -100,7 +100,7 @@ def uji_salah(exe, t):
 def uji_emulator(exe, t):
     """Kode mesin hasil aplikasi dijalankan di CPU tiruan: Android dan Windows, untuk tiap kernel."""
     a = urai_img(ASLI["utama"].read_bytes()); (t / "tanpa-efi.img").write_bytes(rakit_img(tanpa_efi(a[1]), a[2], a[3])); f = dict(ASLI, **{"tanpa EFI": t / "tanpa-efi.img"}); p = []
-    for i, (n, x) in enumerate(f.items()): o = t / f"emu{i}.img"; r, k = jalankan(exe, x, o); assert r == 0, k; p.append((n, subprocess.Popen([sys.executable, "-u", str(SINI.parent / "bare/uji_dualboot.py"), str(o), str(x), str(AKAR / "boot-ysl-v15.img"), "android_bawaan", "android_dipilih", "isi_rusak", "galat", "daya_mati_semua", "windows_ingat", "ram_3gb"] + (["windows_dipilih"] if i in (1, 3) else []), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
+    for i, (n, x) in enumerate(f.items()): o = t / f"emu{i}.img"; r, k = jalankan(exe, x, o); assert r == 0, k; p.append((n, subprocess.Popen([sys.executable, "-u", str(SINI.parent / "bare/uji_dualboot.py"), str(o), str(x), str(AKAR / "boot-ysl-v16.img"), "android_bawaan", "android_dipilih", "isi_rusak", "galat", "daya_mati_semua", "windows_ingat", "ram_3gb"] + (["windows_dipilih"] if i in (1, 3) else []), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
     for n, q in p: k = q.communicate(timeout=110)[0]; yield f"{'LULUS' if not q.returncode else 'GAGAL'} emulator, kernel {n}: " + ("; ".join(b.split(" ", 1)[1].split(":")[0] for b in k.splitlines() if b.startswith("LULUS ")) if not q.returncode else k[-1500:])
 
 

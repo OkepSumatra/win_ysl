@@ -13,8 +13,8 @@ using System.Text;
 
 [assembly: AssemblyTitle("Windows Redmi S2")]
 [assembly: AssemblyProduct("Windows Redmi S2")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 /* Kesalahan yang bisa dijelaskan ke pemakai; pesannya ditampilkan apa adanya. */
 sealed class Salah : Exception { public Salah(string pesan) : base(pesan) { } }

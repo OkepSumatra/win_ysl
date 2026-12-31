@@ -26,12 +26,12 @@ final class Siapkan {
     static byte[] semua(InputStream i) throws IOException { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[1 << 16]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); }
 
     /** nama null = hanya driver, untuk Windows yang sudah ada. */
-    static File isi(Context c, String nama) throws IOException, GeneralSecurityException {
-        File d = new File(c.getCacheDir(), "isi"), ysl = new File(d, "ntfs/ysl"), driver = new File(ysl, "driver"); Akar.hapus(d); if (!driver.mkdirs()) throw new IOException(driver.getPath()); Files.write(new File(d, "setelan.txt").toPath(), aset(c, "setelan.txt")); Files.write(new File(ysl, "pasang.cmd").toPath(), aset(c, "pasang.cmd"));
+    static File isi(Context c, String nama, Esd.Edisi w) throws IOException, GeneralSecurityException {
+        File d = new File(c.getCacheDir(), "isi"), ysl = new File(d, "ntfs/ysl"), driver = new File(ysl, "driver"); Akar.hapus(d); if (!driver.mkdirs()) throw new IOException(driver.getPath()); Files.write(new File(d, "setelan.txt").toPath(), Esd.setelan(new String(aset(c, "setelan.txt"), StandardCharsets.UTF_8), w.build).getBytes(StandardCharsets.UTF_8)); Files.write(new File(ysl, "pasang.cmd").toPath(), aset(c, "pasang.cmd"));
         try (ZipInputStream z = new ZipInputStream(c.getAssets().open("driver.zip"))) { ZipEntry e; while ((e = z.getNextEntry()) != null) { File f = new File(driver, e.getName()); if (!f.getCanonicalPath().startsWith(driver.getCanonicalPath() + "/")) throw new IOException(e.getName()); if (e.isDirectory()) continue; File atas = f.getParentFile(); if (atas != null && !atas.isDirectory() && !atas.mkdirs()) throw new IOException(atas.getPath()); Files.write(f.toPath(), semua(z)); } }
         if (Tanda.folder(driver) != 8) throw new IOException("driver.zip"); if (nama == null) return d;
         File p = new File(d, "ntfs/Windows/Panther"); if (!p.mkdirs()) throw new IOException(p.getPath()); String zona = TimeZone.getWindowsID(TimeZone.getDefault().getID());
-        String x = new String(aset(c, "unattend.xml"), StandardCharsets.UTF_8).replace("{NAMA}", nama).replace("{ZONA}", zona == null ? "UTC" : zona).replace("{WILAYAH}", wilayah(Locale.getDefault())); Files.write(new File(p, "unattend.xml").toPath(), x.getBytes(StandardCharsets.UTF_8)); return d;
+        String x = Esd.jawaban(new String(aset(c, "unattend.xml"), StandardCharsets.UTF_8), w.bahasa).replace("{NAMA}", nama).replace("{ZONA}", zona == null ? "UTC" : zona).replace("{WILAYAH}", wilayah(Locale.getDefault())); Files.write(new File(p, "unattend.xml").toPath(), x.getBytes(StandardCharsets.UTF_8)); return d;
     }
 
     /** Hanya bahasa-negara biasa; Windows menolak penyiapan kalau wilayahnya tidak dikenal. */

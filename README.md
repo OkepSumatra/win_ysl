@@ -52,7 +52,16 @@ Install `WindowsRedmiS2.apk` from [Releases](../../releases), open it and allow 
 2. **Create the Windows card.** Put the SD card in the phone. The app downloads Windows 11 ARM64 (3.9 GB) straight from Microsoft, installs it on the card with all drivers, and reads the whole card back. This usually takes 15 to 40 minutes after the download. You can close the app meanwhile, but keep the phone charging.
 3. **Restart** and choose Windows, see [Start Windows](#start-windows).
 
-After changing the ROM or kernel, install the menu again. If the PC app already downloaded the Windows file (`22000.318…en-us.esd`), copy it to the phone's `Download` folder and the Android app uses it instead of downloading it again. If the card already holds Windows, **Replace the drivers only** updates the drivers and leaves everything else alone.
+After changing the ROM or kernel, install the menu again. If the card already holds Windows, **Replace the drivers only** updates the drivers and leaves everything else alone.
+
+### Using your own Windows file
+
+If you already downloaded Windows yourself, tap **Use your own .esd file** and choose it. The file is read where it is; it is not copied or changed. It has to be:
+
+- Windows 11 **ARM64**. Microsoft's file names usually contain `A64`, for example `…CLIENTCONSUMER_RET_A64FRE_en-us.esd`. A `.wim` file works too.
+- Version 21H2, 22H2 or 23H2. Only 22000.318 Pro has been proven on this phone so far; the app warns you about any other version.
+- Windows x64 is refused, and so is 24H2 or newer: it uses processor instructions the Snapdragon 625 does not have.
+- Stored on the phone itself, not on the SD card that is about to be erased.
 
 ## Installation with a PC
 
@@ -85,6 +94,7 @@ Tap **Remove the menu** in the Android app, or flash your ROM's original `boot.i
 
 ## If something goes wrong
 
+- **"Windows tidak jalan" (Windows does not start):** UEFI could not start Windows from the SD card, and the screen says why. Most often the card has not been created yet. The `boot.img` only adds the menu; Windows itself lives on the SD card that this app creates. If the reason is something else, attach a photo of that screen.
 - **The screen shows an error or stays black in Windows:** hold Power until the phone restarts and choose Android. Android is not affected.
 - **No sound or Wi-Fi:** the logs are `C:\ysl\hasil.txt`, `C:\Windows\Temp\yslsuara.log` and `C:\Windows\Temp\yslwifi.log`. To install the drivers again, run `C:\ysl\pasang.cmd` as administrator.
 - **"RAM belum didukung":** the phone reports a memory layout this project does not know, so it starts Android instead.

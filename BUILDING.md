@@ -29,12 +29,12 @@ python alat/android/bangun.py        # WindowsRedmiS2.apk: fetches wimlib and nt
 
 ## UEFI
 
-`boot-ysl-v15.img` holds the UEFI. It was built from [ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) at commit `4bb91153` with the port in `alat/`:
+`boot-ysl-v16.img` holds the UEFI. It was built from [ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) at commit `4bb91153` with the port in `alat/`:
 
 1. `alat/ambil_source.sh` fetches the sources on Linux.
 2. `alat/buat_port_ysl.py <edk2-msm> <folder>` adds the Redmi S2 port. The second folder holds `TissotEmmcDxe.c` and `TissotKeyDxe.*` from [tissot-woa-msm8953](https://github.com/gbrsaski20/tissot-woa-msm8953). The eMMC driver from there is only used while building and is removed from the finished image.
 3. `alat/build_ysl.sh` builds it.
-4. Later versions were made by changing the finished image instead of rebuilding it: `alat/tempel_image.py` (ACPI tables, memory map) and `alat/firmware/sisipkan.py` (firmware loader, `alat/firmware/bangun.sh`). `sisipkan.py` can also replace the loader in `boot-ysl-v15.img`.
+4. Later versions were made by changing the finished image instead of rebuilding it: `alat/tempel_image.py` (ACPI tables, memory map) `alat/firmware/sisipkan.py` (firmware loader, `alat/firmware/bangun.sh`) and `alat/pesan/pasang.py` (the screen that explains why Windows did not start, in place of the UEFI Shell, `alat/pesan/bangun.sh`; it also stops SimpleInit from leaving callbacks behind that crashed UEFI when a USB keyboard was plugged in later). `sisipkan.py` can also replace the loader in `boot-ysl-v16.img`.
 
 ## Tests
 
@@ -42,10 +42,12 @@ The tests run on the PC and do not need a phone. Copy `alat/lokal.contoh.py` to 
 
 | Command | What it checks |
 |---|---|
-| `python alat/bare/uji_dualboot.py <patched> <original> boot-ysl-v15.img` | The menu's real machine code in a small ARM64 interpreter with strict fake hardware |
+| `python alat/bare/uji_dualboot.py <patched> <original> boot-ysl-v16.img` | The menu's real machine code in a small ARM64 interpreter with strict fake hardware |
 | `python alat/aplikasi/uji_aplikasi.py` | Patched `boot.img` files, unusual layouts and damaged input |
 | `alat/aplikasi/uji_kartu.ps1` (administrator) | The whole SD card process, written to a virtual disk |
 | `python alat/firmware/uji_baca.py`, `uji_dxe.py` | The firmware reader, including damaged file systems and failing hardware |
+| `python alat/pesan/uji_pesan.py` | The "Windows does not start" screen for every state of the card, as PC code and as the real ARM64 code |
+| `python alat/android/uji_esd.py` | Which Windows files the Android app accepts, and the setup answers for other versions and languages |
 | `python alat/android/uji_mesin.py` | The Android engine's registry editor, boot menu, partition table and FAT32 writer, read back by Windows' own registry library and compared with a card made by the PC app |
 | `python alat/android/uji_citra.py` | The same `boot.img` tests as above, for the Android code |
 | `python alat/android/uji_unduh.py` | The Windows download with a server that drops connections or sends wrong data |
