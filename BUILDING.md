@@ -36,6 +36,18 @@ python alat/android/bangun.py        # WindowsRedmiS2.apk: fetches wimlib and nt
 3. `alat/build_ysl.sh` builds it.
 4. Later versions were made by changing the finished image instead of rebuilding it: `alat/tempel_image.py` (ACPI tables, memory map) `alat/firmware/sisipkan.py` (firmware loader, `alat/firmware/bangun.sh`) and `alat/pesan/pasang.py` (the screen that explains why Windows did not start, in place of the UEFI Shell, `alat/pesan/bangun.sh`; it also stops SimpleInit from leaving callbacks behind that crashed UEFI when a USB keyboard was plugged in later). `sisipkan.py` can also replace the loader in `boot-ysl-v16.img`.
 
+## GPU (experimental)
+
+The Adreno 506 driver has two parts: a WDDM 2.0 kernel display driver in `alat/gpu/win/` (built to `yslgpu.sys`), and a user-mode Direct3D and OpenGL driver built from Mesa's freedreno (a5xx) driver.
+
+1. Download the **Mesa 25.0.7** source and unpack it to `gpu-bahan/mesa`.
+2. `python alat/gpu/mesa/pasang.py gpu-bahan/mesa` applies the changes in `alat/gpu/mesa/` to that tree: the join-marker fix for the A506 GPU hang, Direct3D feature level 10.1 with MSAA, the WDDM 2.0 paging and two-queue handling, the texture-LOD fix and the rest.
+3. Build the user-mode driver with meson and the llvm-mingw toolchain: `bash alat/gpu/mesa/setel.sh` then `bash alat/gpu/mesa/kemas.sh`. They expect meson cross files for `aarch64-w64-mingw32` (and x86/x64 for emulated apps), in the same spirit as the other drivers' build scripts.
+4. `bash alat/gpu/win/bangun.sh` builds `yslgpu.sys` (WDDM 2.0 by default, `WDDM=12` for 1.2); `bash alat/gpu/win/bungkus.sh` signs it.
+5. `python alat/gpu/ssdt_gpu.py` makes the extra ACPI table that tells Windows where the GPU is. `bash alat/gpu/pasang/susun.sh` collects the signed driver, the table and your certificate into an installer; `PASANG-GPU.cmd` and `LEPAS-GPU.cmd` install and remove it on the phone.
+
+This driver is new and has only been tested briefly. It draws the desktop, runs Direct3D and OpenGL and shows up in Task Manager, but expect rough edges. Test mode must be on, as for the other drivers.
+
 ## Tests
 
 The tests run on the PC and do not need a phone. Copy `alat/lokal.contoh.py` to `alat/lokal.py` and fill in the paths of your own test files.

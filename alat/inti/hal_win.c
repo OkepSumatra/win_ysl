@@ -19,6 +19,7 @@ void h_log(const char *f, ...) {
     tambah(b, n); awal = n && b[n - 1] == '\n';
 }
 int catatan_baru(void) { return isi_catatan != tertulis; }
+int catatan_ruang(void) { return CATATAN - isi_catatan; }
 void catatan_simpan(void) {
     OBJECT_ATTRIBUTES o; IO_STATUS_BLOCK s; HANDLE h; LONG n; LARGE_INTEGER di;
     if (KeGetCurrentIrql() != PASSIVE_LEVEL) return;
@@ -26,8 +27,16 @@ void catatan_simpan(void) {
     n = isi_catatan; for (int i = 0; ReadAcquire(&jadi_catatan) != n && i < 50; i++) { h_tunda(1000); n = isi_catatan; }      /* tunggu baris yang sedang disalin */
     if (n == tertulis) goto selesai;
     InitializeObjectAttributes(&o, &hal_berkas_catatan, OBJ_KERNEL_HANDLE | OBJ_CASE_INSENSITIVE, NULL, NULL);
-    if (!NT_SUCCESS(ZwCreateFile(&h, GENERIC_WRITE | SYNCHRONIZE, &o, &s, NULL, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, tertulis ? FILE_OPEN_IF : FILE_OVERWRITE_IF, FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE | FILE_WRITE_THROUGH, NULL, 0))) goto selesai;
-    di.QuadPart = tertulis; if (NT_SUCCESS(ZwWriteFile(h, NULL, NULL, NULL, &s, catatan + tertulis, (ULONG)(n - tertulis), &di, NULL))) tertulis = n;
+#ifdef CATATAN_SAMBUNG      /* catatan nyala sebelumnya tidak ditimpa (sampai 1 MB): yang dicari justru catatan terakhir sebelum Windows jatuh */
+    static LONGLONG dasar = -1; ULONG cara = FILE_OPEN_IF;
+#else
+    LONGLONG dasar = 0; ULONG cara = tertulis ? FILE_OPEN_IF : FILE_OVERWRITE_IF;
+#endif
+    if (!NT_SUCCESS(ZwCreateFile(&h, GENERIC_WRITE | SYNCHRONIZE | FILE_READ_ATTRIBUTES, &o, &s, NULL, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ | FILE_SHARE_WRITE, cara, FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE | FILE_WRITE_THROUGH, NULL, 0))) goto selesai;
+#ifdef CATATAN_SAMBUNG
+    if (dasar < 0) { FILE_STANDARD_INFORMATION i; if (NT_SUCCESS(ZwQueryInformationFile(h, &s, &i, sizeof i, FileStandardInformation))) dasar = i.EndOfFile.QuadPart; if (dasar < 0) dasar = 0; if (dasar > 1 << 20) { FILE_END_OF_FILE_INFORMATION e; e.EndOfFile.QuadPart = 0; ZwSetInformationFile(h, &s, &e, sizeof e, FileEndOfFileInformation); dasar = 0; } else if (dasar) { static const char g[] = "\n==== nyala berikutnya ====\n"; di.QuadPart = dasar; if (NT_SUCCESS(ZwWriteFile(h, NULL, NULL, NULL, &s, (PVOID)g, sizeof g - 1, &di, NULL))) dasar += sizeof g - 1; } }
+#endif
+    di.QuadPart = dasar + tertulis; if (NT_SUCCESS(ZwWriteFile(h, NULL, NULL, NULL, &s, catatan + tertulis, (ULONG)(n - tertulis), &di, NULL))) tertulis = n;
     ZwClose(h);
 selesai:
     WriteRelease(&menulis, 0);

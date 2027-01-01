@@ -1,0 +1,103 @@
+;
+; GPU Adreno 506 dan layar Redmi S2 (ysl). Driver kernel WDDM 2.0 buatan sendiri; Direct3D dan OpenGL dari Mesa.
+; Perangkatnya dilaporkan DSDT (GPU0, YSLG0001). ROOT\YSLGPUHP: GPU yang sama tanpa bantuan DSDT (tanpa interupsi, dipantau pewaktu).
+; ROOT\YSLGPU hanya untuk Windows tiruan tanpa GPU. Baris berawalan ;UMD; ;X64; ;X86; diaktifkan bungkus.sh kalau driver aplikasinya (Mesa) sudah dibangun.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Display
+ClassGuid   = {4d36e968-e325-11ce-bfc1-08002be10318}
+Provider    = %Pembuat%
+DriverVer   = 01/01/2027,1.2.0.0
+CatalogFile = yslgpu.cat
+PnpLockdown = 1
+
+[SourceDisksNames]
+1 = %Cakram%,,,""
+
+[SourceDisksFiles]
+yslgpu.sys = 1
+;UMD;yslumd.dll = 1
+;UMD;yslgl.dll  = 1
+;X64;yslumd64.dll = 1
+;X86;yslumd32.dll = 1
+
+[DestinationDirs]
+YslGpu_Files = 13
+
+[Manufacturer]
+%Pembuat% = YslGpu, NTarm64.10.0...22000
+
+[YslGpu.NTarm64.10.0...22000]
+%Nama%  = YslGpu, ACPI\YSLG0001, ROOT\YSLGPUHP
+%Palsu% = YslGpuPalsu, ROOT\YSLGPU, ACPI\YSLG0002
+
+[YslGpu.NT]
+FeatureScore = F8
+CopyFiles    = YslGpu_Files
+AddReg       = YslGpu_Reg
+
+[YslGpuPalsu.NT]
+FeatureScore = F8
+CopyFiles    = YslGpu_Files
+AddReg       = YslGpu_Reg
+
+[YslGpu_Files]
+yslgpu.sys
+;UMD;yslumd.dll
+;UMD;yslgl.dll
+;X64;yslumd64.dll
+;X86;yslumd32.dll
+
+[YslGpu_Reg]
+HKR,,InstalledDisplayDrivers,0x00010000,yslgpu3d
+HKR,,VgaCompatible,0x00010001,0
+;UMD;HKR,,UserModeDriverName,0x00010000,%13%\yslumd.dll,%13%\yslumd.dll,%13%\yslumd.dll
+;X64;HKR,,UserModeDriverNameX64,0x00010000,%13%\yslumd64.dll,%13%\yslumd64.dll,%13%\yslumd64.dll
+;X86;HKR,,UserModeDriverNameWow,0x00010000,%13%\yslumd32.dll,%13%\yslumd32.dll,%13%\yslumd32.dll
+;UMD;HKR,,OpenGLDriverName,0x00010000,%13%\yslgl.dll
+;UMD;HKR,,OpenGLVersion,0x00010001,1
+;UMD;HKR,,OpenGLFlags,0x00010001,3
+
+[YslGpu.NT.HW]
+AddReg = YslGpu_HwReg
+
+[YslGpu_HwReg]
+; Nilai pakai harian. Semuanya ditulis jelas supaya sisa nilai uji dari pemasangan sebelumnya tertimpa.
+HKR,,MHz,0x00010001,400
+HKR,,Mencoba,0x00010001,0
+HKR,,Tahap,0x00010001,3
+HKR,,Tunggu,0x00010001,0
+HKR,,Jejak,0x00010001,0
+HKR,,Pita,0x00010001,0
+HKR,,Jaga,0x00010001,0
+HKR,,Batas,0x00010001,2
+HKR,,Pilih,0x00010001,0
+HKR,,Palsu,0x00010001,0
+
+[YslGpuPalsu.NT.HW]
+AddReg = YslGpuPalsu_HwReg
+
+[YslGpuPalsu_HwReg]
+HKR,,Palsu,0x00010001,1
+HKR,,Mencoba,0x00010001,0
+
+[YslGpu.NT.Services]
+AddService = yslgpu, 0x00000002, YslGpu_Service
+
+[YslGpuPalsu.NT.Services]
+AddService = yslgpu, 0x00000002, YslGpu_Service
+
+[YslGpu_Service]
+DisplayName    = %Nama%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %13%\yslgpu.sys
+
+[Strings]
+Pembuat = "ysl-uefi"
+Cakram  = "Driver GPU Redmi S2"
+Nama    = "Adreno 506 (Redmi S2)"
+Palsu   = "Adreno 506 tiruan (uji)"

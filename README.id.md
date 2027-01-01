@@ -29,7 +29,7 @@ Windows 11 ARM64 yang berjalan dari kartu microSD di Xiaomi Redmi S2 (Snapdragon
 | Tombol volume, tombol power (mematikan dan menyalakan layar) | Bisa |
 | USB lewat adaptor OTG | Bisa, sudah dicoba dengan adaptor jaringan USB |
 | Restart | Bisa |
-| GPU (Adreno 506) | Tidak ada driver. Tampilan digambar CPU, jadi video dan game lambat |
+| GPU (Adreno 506) | Driver percobaan: tampilan, Direct3D dan OpenGL dipercepat GPU, dan tampil di Task Manager. Masih baru dan baru sedikit diuji — lihat [BUILDING.md](BUILDING.md) |
 | Bluetooth, jaringan seluler, telepon, kamera, sensor, sidik jari, colokan headphone, pengatur kecerahan, mode tidur | Belum bisa |
 
 Dicoba di satu HP: RAM 4 GB, chip sentuh FocalTech. Varian 3 GB sudah didukung tetapi baru disimulasikan. Sebagian unit memakai chip sentuh Goodix, dan di sana layar sentuhnya tidak jalan di Windows.

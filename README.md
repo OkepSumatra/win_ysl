@@ -29,7 +29,7 @@ Windows 11 ARM64 running from the microSD card of a Xiaomi Redmi S2 (Snapdragon 
 | Volume buttons, power button (turns the screen on and off) | Works |
 | USB through an OTG adapter | Works, tested with a USB network adapter |
 | Restart | Works |
-| GPU (Adreno 506) | No driver. The desktop is drawn by the CPU, so video and games are slow |
+| GPU (Adreno 506) | Experimental driver: hardware-accelerated desktop, Direct3D and OpenGL, and it appears in Task Manager. New and only lightly tested — see [BUILDING.md](BUILDING.md) |
 | Bluetooth, mobile network, calls, cameras, sensors, fingerprint reader, headphone jack, brightness slider, sleep | Do not work |
 
 Tested on one phone: 4 GB RAM, FocalTech touch controller. The 3 GB model is supported by design but has only been simulated. Some units have a Goodix touch controller, and touch will not work in Windows on those.

@@ -11,6 +11,7 @@ The code written for this project is under the [BSD-2-Clause-Patent licence](LIC
 | `TissotKeyDxe` from [tissot-woa-msm8953](https://github.com/gbrsaski20/tissot-woa-msm8953) | UEFI image; `alat/YslInputDxe` is derived from it | BSD-2-Clause-Patent |
 | `hal.h` of the Linux wcn36xx driver, copyright (c) 2013 Eugene Krasnikov | `alat/wifi/hal_wcn36xx.h`, Wi-Fi driver | ISC |
 | [font8x8](https://github.com/dhepper/font8x8) | start menu, UEFI drivers | public domain |
+| [Mesa](https://www.mesa3d.org/) 25.0.7, its freedreno driver for Adreno (a5xx) | the user-mode Direct3D and OpenGL GPU driver; `alat/gpu/mesa/` patches a copy of this tree | MIT |
 
 The Android app also contains a separate program, `libmesin.so`, that runs as root and writes the SD card. It is built from:
 
@@ -25,6 +26,6 @@ As a whole, `libmesin.so` is therefore distributed under the **GPL-3.0-or-later*
 
 SimpleInit is part of the UEFI image. You can rebuild the image with your own version of it: [BUILDING.md](BUILDING.md) names the exact sources and scripts.
 
-Register sequences and message formats were learned from the open sources of LK, lk2nd and Linux.
+Register sequences and message formats were learned from the open sources of LK, lk2nd, Linux and Mesa's freedreno driver.
 
 Not included and not covered by any licence here: Windows (downloaded from Microsoft by the user) and the audio, Wi-Fi and calibration firmware (read from the user's own phone).

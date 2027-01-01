@@ -28,8 +28,12 @@ void  h_dunia(int masuk);                      /* satu pintu ke dunia aman, bers
 #define PAGAR(jenis) __asm__ volatile("" ::: "memory")
 #endif
 #define sinkron() PAGAR("dsb sy")
+#ifdef YSL_REG_TIRUAN                         /* uji di PC yang mencegat tiap akses register */
+u32 rd(const volatile void *p); void wr(volatile void *p, u32 v);
+#else
 static inline u32 rd(const volatile void *p) { u32 v = *(const volatile u32 *)p; PAGAR("dmb osh"); return v; }
 static inline void wr(volatile void *p, u32 v) { PAGAR("dmb osh"); *(volatile u32 *)p = v; }
+#endif
 
 /* memori bersama antar prosesor (SMEM) */
 int   smem_siap(void);

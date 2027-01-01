@@ -1,6 +1,7 @@
 #ifndef YSL_HAL_WIN_H
 #define YSL_HAL_WIN_H
 void catatan_simpan(void);                    /* tulis catatan yang belum tertulis ke C:\Windows\Temp\<nama driver>.log */
+int catatan_ruang(void);                      /* sisa tempat di memori, dalam byte */
 int catatan_baru(void);                       /* ada catatan yang belum tertulis? */
 void hal_bubar(void);                         /* lepas semua pemetaan register, saat driver dilepas */
 void *hal_ram_bersama(ULONG ukuran, u64 *fisik);  /* RAM berurutan tanpa cache, untuk dibaca prosesor bantu */
