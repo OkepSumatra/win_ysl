@@ -63,6 +63,7 @@ The tests run on the PC and do not need a phone. Copy `alat/lokal.contoh.py` to 
 | `python alat/android/uji_mesin.py` | The Android engine's registry editor, boot menu, partition table and FAT32 writer, read back by Windows' own registry library and compared with a card made by the PC app |
 | `python alat/android/uji_citra.py` | The same `boot.img` tests as above, for the Android code |
 | `python alat/android/uji_unduh.py` | The Windows download with a server that drops connections or sends wrong data |
+| `python alat/android/uji_palsu.py` | The layer that writes the card, on the PC: simulated good, fake and damaged cards, and random reads and writes |
 | `python alat/android/uji_padat.py`, `uji_perangkat.py` | Compact files and the layer that writes the card; both run on a connected phone without root |
 | `alat/android/periksa_kartu.ps1`, `cocokkan_windows.ps1` (administrator) | A card made on the phone, copied to the PC with `ambil_kartu.py`: `chkdsk`, `bcdedit`, `dism`, and every file compared with Microsoft's own list (`uji/daftar_wim.c`): SHA-1, permissions, times, short names, hard links |
 | `uji_tiruan.sh` in each driver folder | The Windows drivers against a fake kernel, radio and router |

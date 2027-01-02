@@ -14,7 +14,7 @@ Windows 11 ARM64 running from the microSD card of a Xiaomi Redmi S2 (Snapdragon 
 > This is an experiment, not a finished product. You flash your phone at your own risk. Keep a copy of your ROM's original `boot.img` before you start.
 
 > [!NOTE]
-> **Version 2.1** has been tried on a Redmi S2 with 4 GB RAM. Not tried on a phone yet: the 3 GB model, and Windows versions other than 22000.318.
+> **Version 2.1** has been tried on a Redmi S2 with 4 GB RAM. Not tried on a phone yet: the 3 GB model, and Windows versions other than 22000.318. **Android app 2.2** adds a test for fake SD cards and clearer error messages; the PC app is unchanged.
 >
 > **Coming from the 2.0 preview?** Please update. Its UEFI could crash when a USB keyboard was plugged in while Windows was not starting. In the Android app, tap **Update the menu**; with the PC app, create and flash the `boot.img` again. Your Windows SD card can stay as it is.
 
@@ -51,7 +51,7 @@ Then one of these:
 Install `WindowsRedmiS2.apk` from [Releases](../../releases), open it and allow root access.
 
 1. **Install the menu.** The app copies the current `boot.img` to `Download/WindowsRedmiS2`, adds the menu to the `boot` partition and reads it back. ROM, kernel and root stay as they are. **Remove the menu** undoes it at any time.
-2. **Create the Windows card.** Put the SD card in the phone. The app downloads Windows 11 ARM64 (3.9 GB) straight from Microsoft, installs it on the card with all drivers, and reads the whole card back. This usually takes 15 to 40 minutes after the download. You can close the app meanwhile, but keep the phone charging.
+2. **Create the Windows card.** Put the SD card in the phone. The app downloads Windows 11 ARM64 (3.9 GB) straight from Microsoft, tests the card, installs Windows on it with all drivers, and reads the whole card back. This usually takes 15 to 40 minutes after the download. You can close the app meanwhile, but keep the phone charging.
 3. **Restart** and choose Windows, see [Start Windows](#start-windows).
 
 After changing the ROM or kernel, install the menu again. If the card already holds Windows, **Replace the drivers only** updates the drivers and leaves everything else alone.
@@ -100,7 +100,8 @@ Tap **Remove the menu** in the Android app, or flash your ROM's original `boot.i
 - **The screen shows an error or stays black in Windows:** hold Power until the phone restarts and choose Android. Android is not affected.
 - **No sound or Wi-Fi:** the logs are `C:\ysl\hasil.txt`, `C:\Windows\Temp\yslsuara.log` and `C:\Windows\Temp\yslwifi.log`. To install the drivers again, run `C:\ysl\pasang.cmd` as administrator.
 - **"RAM belum didukung":** the phone reports a memory layout this project does not know, so it starts Android instead.
-- **Creating the card fails:** the PC app shows where its log is. The Android app keeps its log in `/data/data/io.github.okepsumatra.winysl/files/status.catatan`.
+- **The app says the card is fake or damaged:** part of what was written to the card did not come back. Many cheap cards claim 32 GB or more but hold far less. Reformatting does not help; use a genuine card.
+- **Creating the card fails:** the PC app shows where its log is. In the Android app, tap **Send the log** under the error message. The log is also in `/data/data/io.github.okepsumatra.winysl/files/status.catatan`.
 
 Please attach the logs when you open an issue. They can contain the name of your Wi-Fi network.
 

@@ -46,9 +46,16 @@ static void tulis_status(void)
 static void *pelapor(void *x) { while (!S.usai) { tulis_status(); if (S.berhenti[0] && !access(S.berhenti, F_OK)) batal = true; usleep(400000); } return NULL; }
 static void langkah(const char *l, u64 total) { pthread_mutex_lock(&S.k); S.langkah = l; S.sudah = 0; S.total = total; pthread_mutex_unlock(&S.k); time_t t = time(NULL); fprintf(stderr, "== %s (%lld detik, %llu MB ditulis)\n", l, (long long)(t - S.mulai), (unsigned long long)(K.ditulis / 1000000)); }
 static void maju(u64 a, u64 b) { S.sudah = a; S.total = b; }
+/* Pesan umum wimlib ("NTFS-3G encountered an error") tidak menyebut apa yang salah; yang menyebutnya baris galat pertama di catatan. */
+static char catatan[512];
+static const char *galat_pertama(char *b, size_t n)
+{
+    fflush(stderr); *b = 0; FILE *f = fopen(catatan, "re"); char t[512]; while (f && !*b && fgets(t, sizeof t, f)) { char *p = strstr(t, "[ERROR] "); if (!p) continue; p += 8; p[strcspn(p, "\r\n")] = 0; snprintf(b, n, "%s", p); } if (f) fclose(f); return b;
+}
 static bool gagal(const char *sebab, const char *f, ...)      /* selalu false, supaya bisa dipakai di "return" */
 {
-    if (batal) sebab = "batal"; va_list a; va_start(a, f); pthread_mutex_lock(&S.k); if (!S.sebab[0]) { snprintf(S.sebab, sizeof S.sebab, "%s", sebab); vsnprintf(S.rinci, sizeof S.rinci, f, a); for (char *p = S.rinci; *p; p++) if (*p == '\n') *p = ' '; } pthread_mutex_unlock(&S.k); va_end(a); fprintf(stderr, "GAGAL %s: %s\n", S.sebab, S.rinci); return false;
+    if (batal) sebab = "batal"; else if (K.rusak) { sebab = "kartu-rusak"; f = "%s"; }      /* kartunya sudah terbukti mengembalikan isi lain: itu sebabnya, apa pun galat yang muncul sesudahnya */ char ganti[64]; snprintf(ganti, sizeof ganti, "byte %llu", (unsigned long long)K.rusak_di);
+    va_list a; va_start(a, f); pthread_mutex_lock(&S.k); if (!S.sebab[0]) { snprintf(S.sebab, sizeof S.sebab, "%s", sebab); if (K.rusak && !batal) snprintf(S.rinci, sizeof S.rinci, "%s", ganti); else vsnprintf(S.rinci, sizeof S.rinci, f, a); for (char *p = S.rinci; *p; p++) if (*p == '\n') *p = ' '; } pthread_mutex_unlock(&S.k); va_end(a); fprintf(stderr, "GAGAL %s: %s\n", S.sebab, S.rinci); return false;
 }
 
 /* ---- berkas kecil di Android ---- */
@@ -115,7 +122,7 @@ static enum wimlib_progress_status kemajuan(enum wimlib_progress_msg m, union wi
 static bool pasang(WIMStruct *w, int gambar)
 {
     char sektor[24]; snprintf(sektor, sizeof sektor, "%u", WIN_AWAL); char *a[] = {"mkntfs", "-Q", "-F", "-s", "512", "-c", "4096", "-p", sektor, "-H", "255", "-S", "63", "-L", "WINDOWS_SD", "kartu", NULL}; optind = 1; langkah("format", 0);
-    if (mkntfs_main(sizeof a / sizeof *a - 1, a)) return gagal("format", "%s", strerror(errno)); fflush(stdout); langkah("berkas", 0); kartu_tahan(true); ntfs_3g_padat = !getenv("WINYSL_BIASA"); int r = wimlib_extract_image(w, gambar, "kartu", WIMLIB_EXTRACT_FLAG_NTFS); padat_selesai(); bool rusak = r == WIMLIB_ERR_INVALID_RESOURCE_HASH || r == WIMLIB_ERR_DECOMPRESSION || r == WIMLIB_ERR_UNEXPECTED_END_OF_FILE || r == WIMLIB_ERR_INVALID_METADATA_RESOURCE || r == WIMLIB_ERR_RESOURCE_NOT_FOUND; if (r) return gagal(rusak ? "esd" : "pasang", "%s (%s)", wimlib_get_error_string((enum wimlib_error_code)r), strerror(errno)); return !batal || gagal("batal", "-");
+    if (mkntfs_main(sizeof a / sizeof *a - 1, a)) return gagal("format", "%s", strerror(errno)); fflush(stdout); langkah("berkas", 0); kartu_tahan(true); ntfs_3g_padat = !getenv("WINYSL_BIASA"); errno = 0; int r = wimlib_extract_image(w, gambar, "kartu", WIMLIB_EXTRACT_FLAG_NTFS); padat_selesai(); bool rusak = r == WIMLIB_ERR_INVALID_RESOURCE_HASH || r == WIMLIB_ERR_DECOMPRESSION || r == WIMLIB_ERR_UNEXPECTED_END_OF_FILE || r == WIMLIB_ERR_INVALID_METADATA_RESOURCE || r == WIMLIB_ERR_RESOURCE_NOT_FOUND; if (r) { char g[140]; int e = errno; const char *u = wimlib_get_error_string((enum wimlib_error_code)r); return gagal(rusak ? "esd" : "pasang", "%s", *galat_pertama(g, sizeof g) ? g : e ? strerror(e) : u); } return !batal || gagal("batal", "-");
 }
 
 /* ---- penyesuaian untuk Redmi S2 ---- */
@@ -178,6 +185,7 @@ static bool kerja_kartu(const char *kartu, const char *esd, int gambar, const ch
     /* tabel partisi lama dihapus sekarang dan yang baru ditulis paling akhir: kartu yang prosesnya terputus terlihat kosong, bukan terlihat jadi */
     langkah("hapus", 0); for (u64 o = 0; !K.maya && o < K.ukuran && !batal; o += 1ull << 30)      /* kartu dikosongkan dulu: kartu yang penuh sering macet beberapa detik di tengah penulisan. Tidak didukung = dilewati */
     { u64 r[2] = {o, K.ukuran - o < 1ull << 30 ? K.ukuran - o : 1ull << 30}; if (ioctl(K.fd, BLKDISCARD, r)) { fprintf(stderr, "BLKDISCARD: %s\n", strerror(errno)); break; } maju(o + r[1], K.ukuran); }
+    langkah("uji", 0); { u64 nyata = 0; s64 h = kartu_coba(maju, &nyata); if (h) { free(kosong); if (batal) gagal("batal", "-"); else if (h < 0) gagal("tulis", "%s", strerror(errno)); else if (nyata >= 1000000000u) gagal("kartu-palsu", "%llu", (unsigned long long)nyata); else gagal("kartu-rusak", "-"); goto usai; } }
     if (!kosong || kartu_tulis(0, kosong, MIB) || kartu_tulis(K.ukuran - MIB, kosong, MIB) || kartu_siram()) { free(kosong); gagal("tulis", "%s", strerror(errno)); goto usai; } free(kosong); if (!K.maya) ioctl(K.fd, BLKRRPART, 0);
     kartu_wilayah((u64)WIN_AWAL * 512, (akhir - WIN_AWAL) * 512); if (!pasang(w, gambar)) goto usai; wimlib_free(w); w = NULL; if (!setel(isi, &q) || !tulis_efi(&q, disk, p)) goto usai; buang_boot(&q); if (!periksa()) goto usai;
     static u8 k[17408], e[16896], b[17408]; gpt_buat(k, e, sektor, disk, p, 3); langkah("tutup", 0); if (kartu_tulis(K.ukuran - sizeof e, e, sizeof e) || kartu_tulis(0, k, sizeof k) || kartu_siram()) { gagal("tulis", "tabel partisi: %s", strerror(errno)); goto usai; }
@@ -236,8 +244,8 @@ static int info(void)
     DIR *d = opendir("/sys/block"); struct dirent *e;
     while (d && (e = readdir(d)))
     {
-        if (strncmp(e->d_name, "mmcblk", 6) || strchr(e->d_name + 6, 'b') || strchr(e->d_name + 6, 'r') || !teks_baca(t, sizeof t, "/sys/block/%s/device/type", e->d_name) || strcmp(t, "SD")) continue; char nama[64] = "?", ro[8] = "0"; teks_baca(q, sizeof q, "/sys/block/%s/size", e->d_name); teks_baca(nama, sizeof nama, "/sys/block/%s/device/name", e->d_name); teks_baca(ro, sizeof ro, "/sys/block/%s/ro", e->d_name);
-        printf("kartu=/dev/block/%s\nukuran=%llu\nnama=%s\nterkunci=%s\n", e->d_name, strtoull(q, NULL, 10) * 512, nama, ro); snprintf(t, sizeof t, "/dev/block/%s", e->d_name); u64 a, n, x, y; if (!kartu_buka(t, false)) { printf("windows=%d\n", cari_windows(&a, &n, &x, &y)); kartu_tutup(); } break;
+        if (strncmp(e->d_name, "mmcblk", 6) || strchr(e->d_name + 6, 'b') || strchr(e->d_name + 6, 'r') || !teks_baca(t, sizeof t, "/sys/block/%s/device/type", e->d_name) || strcmp(t, "SD")) continue; char nama[64] = "?", ro[8] = "0"; teks_baca(q, sizeof q, "/sys/block/%s/size", e->d_name); teks_baca(nama, sizeof nama, "/sys/block/%s/device/name", e->d_name); teks_baca(ro, sizeof ro, "/sys/block/%s/ro", e->d_name); bool aneh = false; for (char *p = nama; *p; p++) if (*p < 32 || *p > 126) { aneh = true; *p = '?'; }
+        printf("kartu=/dev/block/%s\nukuran=%llu\nnama=%s\nterkunci=%s\naneh=%d\n", e->d_name, strtoull(q, NULL, 10) * 512, aneh ? "" : nama, ro, aneh); snprintf(t, sizeof t, "/dev/block/%s", e->d_name); u64 a, n, x, y; if (!kartu_buka(t, false)) { printf("windows=%d\n", cari_windows(&a, &n, &x, &y)); kartu_tutup(); } break;
     }
     if (d) closedir(d); return 0;
 }
@@ -251,7 +259,7 @@ int main(int argc, char **argv)
     if (argc == 2 && !strcmp(argv[1], "info")) return info(); if (argc == 4 && !strcmp(argv[1], "baca")) return salin_baca(argv[2], argv[3]); if (argc == 5 && !strcmp(argv[1], "tulis")) return salin_tulis(argv[2], argv[3], argv[4]);
     if (argc == 3 && !strcmp(argv[1], "esd")) return isi_esd(argv[2]); bool k = argc == 7 && !strcmp(argv[1], "kartu"), d = argc == 5 && !strcmp(argv[1], "driver"); if (!k && !d) return fprintf(stderr, "mesin info | baca | tulis | esd | kartu | driver\n"), 2;
     const char *status = argv[argc - 1]; char j[512]; snprintf(S.berhenti, sizeof S.berhenti, "%s.batal", status); unlink(S.berhenti); S.f = open(status, O_WRONLY | O_CREAT | O_CLOEXEC, 0644); if (S.f < 0) return perror(status), 1; S.mulai = time(NULL); tulis_status(); fchmod(S.f, 0644);
-    snprintf(j, sizeof j, "%s.catatan", status); fflush(NULL); pid_t p = fork(); if (p < 0) return perror("fork"), 1; if (p) { printf("pid=%d\n", p); return 0; } setsid(); signal(SIGPIPE, SIG_IGN); signal(SIGHUP, SIG_IGN); chdir("/");
+    snprintf(j, sizeof j, "%s.catatan", status); snprintf(catatan, sizeof catatan, "%s", j); fflush(NULL); pid_t p = fork(); if (p < 0) return perror("fork"), 1; if (p) { printf("pid=%d\n", p); return 0; } setsid(); signal(SIGPIPE, SIG_IGN); signal(SIGHUP, SIG_IGN); chdir("/");
     int c = open(j, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644), nol = open("/dev/null", O_RDONLY); if (c >= 0) { fchmod(c, 0644); dup2(c, 1); dup2(c, 2); } if (nol >= 0) dup2(nol, 0); setvbuf(stderr, NULL, _IOLBF, 0); setvbuf(stdout, NULL, _IOLBF, 0); umask(022);
     int bangun = open("/sys/power/wake_lock", O_WRONLY | O_CLOEXEC); if (bangun >= 0) { if (write(bangun, "winysl", 6) != 6) perror("wake_lock"); close(bangun); } pthread_t th; pthread_create(&th, NULL, pelapor, NULL);
     bool ok = k ? kerja_kartu(argv[2], argv[3], atoi(argv[4]), argv[5]) : kerja_driver(argv[2], argv[3]); langkah(ok ? "selesai" : "gagal", 0); S.usai = true; pthread_join(th, NULL); tulis_status();

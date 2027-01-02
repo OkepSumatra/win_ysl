@@ -14,7 +14,7 @@ Windows 11 ARM64 yang berjalan dari kartu microSD di Xiaomi Redmi S2 (Snapdragon
 > Ini percobaan, bukan produk jadi. Risiko flash ditanggung sendiri. Simpan dulu salinan `boot.img` asli dari ROM sebelum mulai.
 
 > [!NOTE]
-> **Versi 2.1** sudah dicoba di Redmi S2 dengan RAM 4 GB. Yang belum pernah dicoba di HP: varian 3 GB, dan Windows selain 22000.318.
+> **Versi 2.1** sudah dicoba di Redmi S2 dengan RAM 4 GB. Yang belum pernah dicoba di HP: varian 3 GB, dan Windows selain 22000.318. **Aplikasi Android 2.2** menambahkan pemeriksaan kartu SD palsu dan pesan galat yang lebih jelas; aplikasi PC tidak berubah.
 >
 > **Masih memakai pratinjau 2.0?** Sebaiknya perbarui. UEFI-nya bisa crash kalau keyboard USB dicolok saat Windows tidak mau jalan. Di aplikasi Android, ketuk **Perbarui menu**; dengan aplikasi PC, buat lagi `boot.img`-nya lalu pasang. Kartu SD Windows-nya tidak perlu dibuat ulang.
 
@@ -51,7 +51,7 @@ Lalu salah satu dari ini:
 Pasang `WindowsRedmiS2.apk` dari [Releases](../../releases), buka, lalu izinkan akses root.
 
 1. **Pasang menu.** Aplikasi menyimpan salinan `boot.img` yang sekarang ke `Download/WindowsRedmiS2`, menambahkan menu ke partisi `boot`, lalu membacanya ulang. ROM, kernel, dan root tetap sama. **Lepas menu** mengembalikannya kapan saja.
-2. **Buat kartu Windows.** Pasang kartu SD ke HP. Aplikasi mengunduh Windows 11 ARM64 (3,9 GB) langsung dari Microsoft, memasangnya ke kartu lengkap dengan driver, lalu membaca ulang seluruh kartu. Biasanya 15 sampai 40 menit sesudah unduhan selesai. Aplikasinya boleh ditutup, tetapi HP sebaiknya tetap dicas.
+2. **Buat kartu Windows.** Pasang kartu SD ke HP. Aplikasi mengunduh Windows 11 ARM64 (3,9 GB) langsung dari Microsoft, menguji kartunya, memasang Windows lengkap dengan driver, lalu membaca ulang seluruh kartu. Biasanya 15 sampai 40 menit sesudah unduhan selesai. Aplikasinya boleh ditutup, tetapi HP sebaiknya tetap dicas.
 3. **Restart**, lalu pilih Windows. Lihat [Menjalankan Windows](#menjalankan-windows).
 
 Sesudah ganti ROM atau kernel, pasang menunya lagi. Kalau kartunya sudah berisi Windows, **Ganti driver saja** hanya memperbarui driver dan tidak menyentuh yang lain.
@@ -100,7 +100,8 @@ Ketuk **Lepas menu** di aplikasi Android, atau pasang `boot.img` asli dari ROM l
 - **Muncul layar galat atau layar hitam di Windows:** tahan Power sampai HP restart, lalu pilih Android. Android tidak terpengaruh.
 - **Tidak ada suara atau Wi-Fi:** catatannya ada di `C:\ysl\hasil.txt`, `C:\Windows\Temp\yslsuara.log`, dan `C:\Windows\Temp\yslwifi.log`. Untuk memasang ulang driver, jalankan `C:\ysl\pasang.cmd` sebagai administrator.
 - **"RAM belum didukung":** HP melaporkan susunan memori yang belum dikenal proyek ini, jadi Android yang dijalankan.
-- **Pembuatan kartu gagal:** aplikasi PC menunjukkan letak catatannya. Catatan aplikasi Android ada di `/data/data/io.github.okepsumatra.winysl/files/status.catatan`.
+- **Aplikasi bilang kartunya palsu atau rusak:** sebagian data yang ditulis tidak kembali saat dibaca. Banyak kartu murah mengaku 32 GB atau lebih padahal isinya jauh lebih kecil. Memformat ulang tidak menolong; pakai kartu asli.
+- **Pembuatan kartu gagal:** aplikasi PC menunjukkan letak catatannya. Di aplikasi Android, ketuk **Kirim catatan** di bawah pesan galatnya. Catatannya juga ada di `/data/data/io.github.okepsumatra.winysl/files/status.catatan`.
 
 Sertakan catatan itu saat membuat issue. Isinya bisa memuat nama jaringan Wi-Fi.
 

@@ -64,6 +64,7 @@ public final class Utama extends Activity {
         }, "periksa").start();
     }
     private static boolean ysl(Map<String, String> i) { for (String s : (i.getOrDefault("perangkat", "") + "," + Build.DEVICE).toLowerCase(Locale.ROOT).split(",")) if (s.trim().equals("ysl")) return true; return false; }
+    private static String kartuApa(Map<String, String> i) { String n = i.getOrDefault("nama", ""); return (n.isEmpty() ? T.t("Kartu SD", "SD card") : n) + ", " + gb(i); }
     private static String gb(Map<String, String> i) { try { return String.format(T.lokal(), "%.1f GB", Long.parseLong(i.getOrDefault("ukuran", "0")) / 1e9); } catch (NumberFormatException e) { return "?"; } }
 
     /* ---- tampilan ---- */
@@ -93,7 +94,17 @@ public final class Utama extends Activity {
 
     private void kartuHasil(Layanan.Keadaan k) {
         boolean baik = k.galat == null; LinearLayout c = kartu(baik ? T.t("Selesai", "Done") : T.t("Tidak selesai", "Not finished"), baik ? r.hijau : r.merah, baik ? k.selesai : k.galat, null);
-        if (baik && info != null && "1".equals(info.get("windows")) && Boolean.TRUE.equals(menuBaru)) tombol(c, true, T.t("Restart sekarang", "Restart now"), v -> restart()); tombol(c, false, T.t("Tutup", "Dismiss"), v -> { k.selesai = null; k.galat = null; gambarTerakhir = ""; gambar(); });
+        if (baik && info != null && "1".equals(info.get("windows")) && Boolean.TRUE.equals(menuBaru)) tombol(c, true, T.t("Restart sekarang", "Restart now"), v -> restart()); if (!baik) tombol(c, false, T.t("Kirim catatan", "Send the log"), v -> kirimCatatan(k.galat)); tombol(c, false, T.t("Tutup", "Dismiss"), v -> { k.selesai = null; k.galat = null; gambarTerakhir = ""; gambar(); });
+    }
+
+    /** Catatan mesin pemasang, untuk dikirim ke yang membantu. Isinya: HP, kartu, versi Windows, dan langkah yang gagal; tidak ada nama akun atau berkas pribadi. */
+    private void kirimCatatan(String galat) {
+        new Thread(() -> {
+            String t; try { String f = Akar.kutip(Layanan.status(this).getPath() + ".catatan"); t = Akar.jalankan("uname -r; getprop ro.build.display.id; grep MemTotal /proc/meminfo; " + Akar.mesin(this) + " info; echo; ls -la " + f + "; tail -c 50000 " + f, 30).keluar; } catch (InterruptedException e) { return; }
+            String versi = "?"; try { versi = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException ignored) { }
+            final String isi = "WindowsRedmiS2 " + versi + ", " + Build.DEVICE + ", Android " + Build.VERSION.RELEASE + "\n" + galat + "\n\n" + t;
+            h.post(() -> { if (!isFinishing()) startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "WindowsRedmiS2").putExtra(Intent.EXTRA_TEXT, isi), T.t("Kirim catatan", "Send the log"))); });
+        }).start();
     }
 
     private void kartuKerja() {
@@ -114,8 +125,9 @@ public final class Utama extends Activity {
 
     private void kartuSd() {
         String j = T.t("Kartu SD Windows", "Windows SD card"), nama = info.get("kartu"); if (nama == null) { LinearLayout c = kartu(j, r.redup, T.t("Belum ada kartu SD di HP", "There is no SD card in the phone"), T.t("Pakai kartu 32 GB atau lebih. Makin cepat kartunya, makin lancar Windows-nya.", "Use a card of 32 GB or more. The faster the card, the smoother Windows runs.")); tombol(c, false, T.t("Periksa lagi", "Check again"), v -> periksa()); return; }
-        String k = info.getOrDefault("nama", "?") + ", " + gb(info); long n = Long.parseLong(info.getOrDefault("ukuran", "0")); if (n < 29_000_000_000L) { kartu(j, r.merah, k, T.t("Kartunya terlalu kecil. Butuh 32 GB atau lebih.", "The card is too small. 32 GB or more is needed.")); return; }
+        String k = kartuApa(info); long n = Long.parseLong(info.getOrDefault("ukuran", "0")); if (n < 29_000_000_000L) { kartu(j, r.merah, k, T.t("Kartunya terlalu kecil. Butuh 32 GB atau lebih.", "The card is too small. 32 GB or more is needed.")); return; }
         boolean ada = "1".equals(info.get("windows")); LinearLayout c = kartu(j, ada ? r.hijau : r.redup, k + (ada ? T.t(", sudah berisi Windows", ", holds Windows") : T.t(", belum berisi Windows", ", no Windows yet")), ada ? null : T.t("Windows 11 diunduh dari Microsoft (3,9 GB), lalu dipasang ke kartu lengkap dengan driver. Biasanya 15 sampai 40 menit sesudah unduhan selesai.", "Windows 11 is downloaded from Microsoft (3.9 GB) and installed on the card with all drivers. Usually 15 to 40 minutes after the download."));
+        if ("1".equals(info.get("aneh"))) { TextView w = r.tulisan(14, r.kuning, false); w.setText(T.t("Nama kartu ini tidak terbaca wajar, sering itu tanda kartu palsu. Kartunya diuji dulu sebelum Windows dipasang.", "The name of this card is garbled, which is often a sign of a fake card. It is tested before Windows is installed.")); c.addView(w, r.lebar(6)); }
         tombol(c, !ada, ada ? T.t("Buat ulang kartunya", "Create the card again") : T.t("Buat kartu Windows", "Create the Windows card"), v -> tanyaKartu(k, null)); tombol(c, false, T.t("Pakai berkas .esd sendiri", "Use your own .esd file"), v -> pilihEsd()); if (ada) tombol(c, false, T.t("Ganti driver saja", "Replace the drivers only"), v -> tanya(T.t("Ganti driver?", "Replace the drivers?"), T.t("Driver Redmi S2 di kartu ini diganti dengan versi di aplikasi. Data dan program di Windows tetap ada. Matikan Windows dengan Shut down dulu sebelumnya.", "The Redmi S2 drivers on this card are replaced with the ones in this app. Your Windows data and programs stay. Shut Windows down properly first."), T.t("Ganti", "Replace"), () -> mulai("driver", null)));
     }
 
@@ -131,7 +143,7 @@ public final class Utama extends Activity {
         LinearLayout l = r.tegak(); l.setPadding(r.dp(24), r.dp(20), r.dp(24), r.dp(20)); l.addView(baris(T.t("Memeriksa berkas Windows", "Checking the Windows file"))); AlertDialog t = new AlertDialog.Builder(this).setView(l).setCancelable(false).show();
         new Thread(() -> {
             Esd e = null; String galat = null, kartu = null;
-            try { e = Esd.baca(this, u); Map<String, String> i = Akar.info(this); if (i != null && i.get("kartu") != null) kartu = i.getOrDefault("nama", "?") + ", " + gb(i); } catch (Salah x) { galat = x.getMessage(); } catch (InterruptedException x) { galat = T.t("Dibatalkan.", "Cancelled."); }
+            try { e = Esd.baca(this, u); Map<String, String> i = Akar.info(this); if (i != null && i.get("kartu") != null) kartu = kartuApa(i); } catch (Salah x) { galat = x.getMessage(); } catch (InterruptedException x) { galat = T.t("Dibatalkan.", "Cancelled."); }
             final Esd f = e; final String g = galat, k = kartu; h.post(() -> { if (isFinishing() || isDestroyed()) return; t.dismiss(); if (f == null) kabari(T.t("Berkas ini tidak bisa dipakai", "This file cannot be used"), g); else if (k == null) kabari(T.t("Belum ada kartu SD di HP", "There is no SD card in the phone"), T.t("Pasang kartu 32 GB atau lebih, lalu pilih berkasnya lagi.", "Insert a card of 32 GB or more, then choose the file again.")); else tanyaKartu(k, f); });
         }, "esd").start();
     }
