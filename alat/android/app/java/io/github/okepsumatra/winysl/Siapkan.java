@@ -2,12 +2,14 @@ package io.github.okepsumatra.winysl;
 
 import android.content.Context;
 import android.icu.util.TimeZone;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import java.util.List;
@@ -29,13 +31,13 @@ final class Siapkan {
     static final int GPU_TIDAK = 0, GPU_PASANG = 1, GPU_LEPAS = 2;
     private static void urai(Context c, String zip, File ke, String... saja) throws IOException {
         if (!ke.isDirectory() && !ke.mkdirs()) throw new IOException(ke.getPath());
-        try (ZipInputStream z = new ZipInputStream(c.getAssets().open(zip))) { ZipEntry e; while ((e = z.getNextEntry()) != null) { File f = new File(ke, e.getName()); if (!f.getCanonicalPath().startsWith(ke.getCanonicalPath() + File.separator)) throw new IOException(e.getName()); if (e.isDirectory() || (saja.length > 0 && !Arrays.asList(saja).contains(e.getName()))) continue; File atas = f.getParentFile(); if (atas != null && !atas.isDirectory() && !atas.mkdirs()) throw new IOException(atas.getPath()); Files.write(f.toPath(), semua(z)); } }
+        try (ZipInputStream z = new ZipInputStream(zip.endsWith(".lzma") ? new ByteArrayInputStream(Lzma.urai(aset(c, zip))) : c.getAssets().open(zip))) { ZipEntry e; while ((e = z.getNextEntry()) != null) { File f = new File(ke, e.getName()); if (!f.getCanonicalPath().startsWith(ke.getCanonicalPath() + File.separator)) throw new IOException(e.getName()); if (e.isDirectory() || (saja.length > 0 && !Arrays.asList(saja).contains(e.getName()))) continue; File atas = f.getParentFile(); if (atas != null && !atas.isDirectory() && !atas.mkdirs()) throw new IOException(atas.getPath()); Files.copy(z, f.toPath(), StandardCopyOption.REPLACE_EXISTING); } }
     }
 
     /** nama null = hanya driver, untuk Windows yang sudah ada. */
     static File isi(Context c, String nama, Esd.Edisi w, int gpu) throws IOException, GeneralSecurityException {
         File d = new File(c.getCacheDir(), "isi"), ysl = new File(d, "ntfs/ysl"), driver = new File(ysl, "driver"); Akar.hapus(d); if (!driver.mkdirs()) throw new IOException(driver.getPath()); Files.write(new File(d, "setelan.txt").toPath(), Esd.setelan(new String(aset(c, "setelan.txt"), StandardCharsets.UTF_8), w.build).getBytes(StandardCharsets.UTF_8)); Files.write(new File(ysl, "pasang.cmd").toPath(), aset(c, "pasang.cmd"));
-        File dgpu = new File(ysl, "driver-gpu"); urai(c, "driver.zip", driver); if (gpu == GPU_PASANG) urai(c, "gpu.zip", dgpu); else if (gpu == GPU_LEPAS) urai(c, "gpu.zip", dgpu, "LEPAS-GPU.cmd", "ssdt-gpu.aml");
+        File dgpu = new File(ysl, "driver-gpu"); urai(c, "driver.zip", driver); if (gpu == GPU_PASANG) urai(c, "gpu.lzma", dgpu); else if (gpu == GPU_LEPAS) urai(c, "gpu.lzma", dgpu, "LEPAS-GPU.cmd", "ssdt-gpu.aml");
         if (gpu != GPU_TIDAK) Files.write(new File(ysl, "gpu.txt").toPath(), (gpu == GPU_PASANG ? "pasang\r\n" : "lepas\r\n").getBytes(StandardCharsets.UTF_8));
         if (gpu == GPU_PASANG ? Tanda.folder(driver, dgpu) != 14 : Tanda.folder(driver) != 8) throw new IOException("driver.zip"); if (nama == null) return d;
         File p = new File(d, "ntfs/Windows/Panther"); if (!p.mkdirs()) throw new IOException(p.getPath()); String zona = TimeZone.getWindowsID(TimeZone.getDefault().getID());

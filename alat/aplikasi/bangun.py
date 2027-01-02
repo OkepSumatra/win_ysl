@@ -1,6 +1,6 @@
 """Bangun WindowsRedmiS2.exe: menu, UEFI, device tree dan paket driver dibekukan ke dalamnya, lalu dikompilasi dengan csc bawaan Windows.
 Pakai: bangun.py [image UEFI] [device tree] [hasil.exe]        (bawaan: boot-ysl-v17.img, dtb/uefi-ysl.dtb, WindowsRedmiS2.exe)"""
-import hashlib, struct, subprocess, sys, zipfile, zlib
+import hashlib, io, lzma, struct, subprocess, sys, zipfile, zlib
 from pathlib import Path
 SINI = Path(__file__).resolve().parent; AKAR = SINI.parent.parent; sys.path.insert(0, str(SINI.parent)); import buat_dualboot as D
 CSC = "C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
@@ -30,25 +30,34 @@ def isi(uefi, dtb):
     m, _ = D.muatan(uefi, dtb); menu = a[:k] + bytes(4) + a[k + 4:]; return b"YSLDB1\0\0" + struct.pack("<4I", len(menu), k, len(m), 0) + hashlib.sha256(menu + m).digest() + menu + m
 
 
-SUMBER = ("DualBoot.cs", "Kartu.cs", "Jendela.cs")
+SUMBER = ("DualBoot.cs", "Kartu.cs", "Lzma.cs", "Jendela.cs")
 
 
-def driver_zip(ke, gpu=False):
-    """Paket driver tanpa tanda tangan, waktunya dibekukan supaya hasil bangunnya sama setiap kali. Driver GPU di berkas sendiri, karena pilihan."""
-    import paket_driver; d = D.KERJA / ("driver-gpu" if gpu else "driver"); versi = (paket_driver.susun_gpu if gpu else paket_driver.susun)(d)
+def driver_zip(ke):
+    """Paket driver tanpa tanda tangan, waktunya dibekukan supaya hasil bangunnya sama setiap kali."""
+    import paket_driver; d = D.KERJA / "driver"; versi = paket_driver.susun(d)
     with zipfile.ZipFile(ke, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(d.rglob("*")):
             if f.is_file(): i = zipfile.ZipInfo(f.relative_to(d).as_posix(), (2026, 12, 29, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; z.writestr(i, f.read_bytes(), compresslevel=9)
     return versi
 
 
+def gpu_lzma(ke):
+    """Driver GPU di berkas sendiri, karena pilihan: zip tanpa pemampatan, lalu LZMA sekaligus (45 MB jadi 6 MB; deflate 10,5 MB). Dibuka oleh Lzma.cs dan Lzma.java. Hasilnya disimpan, karena memampatkannya butuh 15 detik."""
+    import paket_driver; d = D.KERJA / "driver-gpu"; versi = paket_driver.susun_gpu(d); b = io.BytesIO(); urut = {n: i for i, n in enumerate(("yslgl.dll", "yslumd.dll", "yslumd64.dll", "yslumd32.dll"))}
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_STORED) as z: [z.writestr(zipfile.ZipInfo(f.name, (2026, 12, 29, 0, 0, 0)), f.read_bytes()) for f in sorted(d.iterdir(), key=lambda f: (urut.get(f.name, 9), f.name))]
+    b = b.getvalue(); kepala = struct.pack("<II", len(b), zlib.crc32(b))
+    if not (ke.exists() and ke.read_bytes()[:8] == kepala and lzma.decompress(ke.read_bytes()[8:]) == b): ke.write_bytes(kepala + lzma.compress(b, format=lzma.FORMAT_ALONE, filters=[dict(id=lzma.FILTER_LZMA1, preset=9 | lzma.PRESET_EXTREME, dict_size=1 << 26, lc=1, lp=2, pb=2, nice_len=273, mf=lzma.MF_BT4, depth=1000)]))
+    return versi
+
+
 def kompilasi(sumber, exe, o):
-    r = subprocess.run([CSC, "/nologo", "/target:winexe", "/platform:anycpu", "/optimize+", "/warn:4", "/warnaserror+", "/utf8output", f"/out:{exe}", f"/win32icon:{o / 'ikon.ico'}", f"/win32manifest:{SINI / 'app.manifest'}", f"/resource:{o / 'isi.bin'},isi.bin", f"/resource:{o / 'driver.zip'},driver.zip", f"/resource:{o / 'gpu.zip'},gpu.zip", f"/resource:{SINI / 'windows/unattend.xml'},unattend.xml", f"/resource:{SINI / 'windows/pasang.cmd'},pasang.cmd",
+    r = subprocess.run([CSC, "/nologo", "/target:winexe", "/platform:anycpu", "/optimize+", "/warn:4", "/warnaserror+", "/utf8output", f"/out:{exe}", f"/win32icon:{o / 'ikon.ico'}", f"/win32manifest:{SINI / 'app.manifest'}", f"/resource:{o / 'isi.bin'},isi.bin", f"/resource:{o / 'driver.zip'},driver.zip", f"/resource:{o / 'gpu.lzma'},gpu.lzma", f"/resource:{SINI / 'windows/unattend.xml'},unattend.xml", f"/resource:{SINI / 'windows/pasang.cmd'},pasang.cmd",
                         "/r:System.IO.Compression.dll", "/r:System.IO.Compression.FileSystem.dll", "/r:System.Management.dll", *map(str, sumber)], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stdout[-3000:]
 
 
 if __name__ == "__main__":
     uefi, dtb, exe = (Path(sys.argv[i + 1]) if len(sys.argv) > i + 1 else AKAR / n for i, n in enumerate(("boot-ysl-v17.img", "dtb/uefi-ysl.dtb", "WindowsRedmiS2.exe"))); o = D.KERJA / "aplikasi"; o.mkdir(parents=True, exist_ok=True)
-    (o / "isi.bin").write_bytes(isi(uefi.read_bytes(), dtb.read_bytes())); ikon(o / "ikon.ico"); print("driver:", ", ".join(f"{n} {v.split(',')[1]}" for n, (v, _) in {**driver_zip(o / "driver.zip"), **driver_zip(o / "gpu.zip", True)}.items()))
+    (o / "isi.bin").write_bytes(isi(uefi.read_bytes(), dtb.read_bytes())); ikon(o / "ikon.ico"); print("driver:", ", ".join(f"{n} {v.split(',')[1]}" for n, (v, _) in {**driver_zip(o / "driver.zip"), **gpu_lzma(o / "gpu.lzma")}.items()))
     kompilasi([SINI / n for n in SUMBER], exe, o); print(exe, exe.stat().st_size, "byte, sha256", hashlib.sha256(exe.read_bytes()).hexdigest()[:16])

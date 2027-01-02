@@ -153,11 +153,11 @@ sealed class PembuatKartu
     /* Driver ditandatangani di PC ini dengan kunci sekali pakai: kuncinya langsung dihapus, jadi tidak ada orang lain yang bisa membuat driver yang dipercaya HP itu. */
     static void Urai(string zip, string d, params string[] saja)
     {
-        if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d); using (ZipArchive z = new ZipArchive(new MemoryStream(Sumber(zip)))) foreach (ZipArchiveEntry e in z.Entries) { if (saja.Length > 0 && !saja.Contains(e.FullName)) continue; string t = Path.Combine(d, e.FullName.Replace('/', '\\')); Directory.CreateDirectory(Path.GetDirectoryName(t)); using (Stream a = e.Open()) using (FileStream b = File.Create(t)) a.CopyTo(b); }
+        if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d); using (ZipArchive z = new ZipArchive(new MemoryStream(zip.EndsWith(".lzma") ? Lzma.Urai(Sumber(zip)) : Sumber(zip)))) foreach (ZipArchiveEntry e in z.Entries) { if (saja.Length > 0 && !saja.Contains(e.FullName)) continue; string t = Path.Combine(d, e.FullName.Replace('/', '\\')); Directory.CreateDirectory(Path.GetDirectoryName(t)); using (Stream a = e.Open()) using (FileStream b = File.Create(t)) a.CopyTo(b); }
     }
     public void TandaTangani(string d, string gpu)      /* menaruh paket driver di folder d (dan driver GPU di folder gpu, kalau tidak null), lalu menandatangani semuanya dengan satu kunci */
     {
-        Urai("driver.zip", d); if (gpu != null) Urai("gpu.zip", gpu); string semua = Kutip(d) + (gpu == null ? "" : ", " + Kutip(gpu));
+        Urai("driver.zip", d); if (gpu != null) Urai("gpu.lzma", gpu); string semua = Kutip(d) + (gpu == null ? "" : ", " + Kutip(gpu));
         PowerShell("$c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Driver Redmi S2 " + Guid.NewGuid().ToString("N").Substring(0, 8) + "' -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(20) -CertStoreLocation Cert:\\CurrentUser\\My; try { foreach ($f in Get-ChildItem -LiteralPath " + semua + " -Recurse -File | Where-Object { '.sys', '.dll', '.cat' -contains $_.Extension }) { $r = Set-AuthenticodeSignature -FilePath $f.FullName -Certificate $c -HashAlgorithm SHA256; if ($r.SignerCertificate.Thumbprint -ne $c.Thumbprint) { throw \"$($f.Name): $($r.StatusMessage)\" } }; foreach ($d in " + semua + ") { [IO.File]::WriteAllBytes((Join-Path $d 'ysl.cer'), $c.Export('Cert')) } } finally { Remove-Item \"Cert:\\CurrentUser\\My\\$($c.Thumbprint)\" -DeleteKey; Remove-Item \"Cert:\\CurrentUser\\CA\\$($c.Thumbprint)\" -ErrorAction SilentlyContinue }");
     }
     /* Tabel ACPI tambahan inilah yang membuat Windows melihat GPU-nya. Tanpa tabel ini drivernya tidak jalan dan Windows memakai driver layar bawaannya. */
@@ -168,7 +168,7 @@ sealed class PembuatKartu
     {
         string d = win + @"\ysl\driver", g = win + @"\ysl\driver-gpu", perintah = win + @"\ysl\gpu.txt"; bool ada = AdaGpu(win); TandaTangani(d, gpu ? g : null); File.WriteAllBytes(win + @"\ysl\pasang.cmd", Sumber("pasang.cmd")); File.Delete(perintah);
         /* driver GPU tidak ikut DISM: pasang.cmd memasangnya sesudah Windows selesai disiapkan, jadi penyiapannya tidak pernah bergantung pada driver percobaan */
-        if (gpu) File.WriteAllText(perintah, "pasang\r\n"); else if (ada) { Urai("gpu.zip", g, "LEPAS-GPU.cmd", "ssdt-gpu.aml"); File.WriteAllText(perintah, "lepas\r\n"); Catat("driver GPU dilepas"); }
+        if (gpu) File.WriteAllText(perintah, "pasang\r\n"); else if (ada) { Urai("gpu.lzma", g, "LEPAS-GPU.cmd", "ssdt-gpu.aml"); File.WriteAllText(perintah, "lepas\r\n"); Catat("driver GPU dilepas"); }
         /* tabelnya dicabut dulu, juga waktu memasang: driver yang sedang dipakai tidak pernah diganti waktu layarnya menyala. PASANG-GPU.cmd menaruhnya lagi, dan GPU baru dipakai di restart berikutnya */
         if ((gpu || ada) && TabelKita(win)) File.Delete(win + @"\Windows\System32\acpitabl.dat");
         Jalankan("dism.exe", "/English /Image:" + win + "\\ /Add-Driver \"/Driver:" + d + "\" /Recurse /ForceUnsigned \"/ScratchDir:" + Folder + "\" \"/LogPath:" + Path.Combine(Folder, "dism.log") + "\"");
