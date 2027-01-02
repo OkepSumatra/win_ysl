@@ -8,12 +8,15 @@
 #define HC    0x07824900u      /* SDHCI baku */
 #define GCC   0x01842000u      /* clock SDCC1 */
 #define DASAR 177770000u       /* GPLL0 / 4,5 */
-static inline u32 r32(u32 a) { u32 v = *(volatile u32 *)(u64)a; __asm__ volatile("dmb osh" ::: "memory"); return v; }
-static inline u32 r16(u32 a) { u32 v = *(volatile u16 *)(u64)a; __asm__ volatile("dmb osh" ::: "memory"); return v; }
-static inline u32 r8(u32 a) { return *(volatile u8 *)(u64)a; }
-static inline void w32(u32 a, u32 v) { __asm__ volatile("dmb osh" ::: "memory"); *(volatile u32 *)(u64)a = v; }
-static inline void w16(u32 a, u32 v) { __asm__ volatile("dmb osh" ::: "memory"); *(volatile u16 *)(u64)a = (u16)v; }
-static inline void w8(u32 a, u32 v) { __asm__ volatile("dmb osh" ::: "memory"); *(volatile u8 *)(u64)a = (u8)v; }
+#ifndef ALAMAT
+#define ALAMAT(a) ((u64)(a))      /* di UEFI alamat register = alamat fisiknya; uji_hp.c memakai pemetaan Windows */
+#endif
+static inline u32 r32(u32 a) { u32 v = *(volatile u32 *)ALAMAT(a); __asm__ volatile("dmb osh" ::: "memory"); return v; }
+static inline u32 r16(u32 a) { u32 v = *(volatile u16 *)ALAMAT(a); __asm__ volatile("dmb osh" ::: "memory"); return v; }
+static inline u32 r8(u32 a) { return *(volatile u8 *)ALAMAT(a); }
+static inline void w32(u32 a, u32 v) { __asm__ volatile("dmb osh" ::: "memory"); *(volatile u32 *)ALAMAT(a) = v; }
+static inline void w16(u32 a, u32 v) { __asm__ volatile("dmb osh" ::: "memory"); *(volatile u16 *)ALAMAT(a) = (u16)v; }
+static inline void w8(u32 a, u32 v) { __asm__ volatile("dmb osh" ::: "memory"); *(volatile u8 *)ALAMAT(a) = (u8)v; }
 __attribute__((noinline)) void emmc_tunda(u32 us) { u64 t, f, b; __asm__ volatile("isb; mrs %0, cntvct_el0; mrs %1, cntfrq_el0" : "=r"(t), "=r"(f)); b = t + (f * us + 999999) / 1000000; do __asm__ volatile("isb; mrs %0, cntvct_el0" : "=r"(t)); while (t < b); }
 static int sampai(u32 a, u32 topeng, u32 nilai, u32 us) { for (;; us -= 10) { if ((r32(a) & topeng) == nilai) return 0; if (us < 10) return -1; emmc_tunda(10); } }
 

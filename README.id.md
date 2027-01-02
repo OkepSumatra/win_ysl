@@ -8,13 +8,13 @@ Windows 11 ARM64 yang berjalan dari kartu microSD di Xiaomi Redmi S2 (Snapdragon
 
 - Windows ada di kartu SD. Yang berubah di HP hanya partisi `boot`, dan bisa dikembalikan dengan memasang lagi `boot.img` asli dari ROM.
 - Satu aplikasi menyiapkan semuanya: membuat kartu SD lengkap dengan driver, dan menambahkan menu ke partisi `boot` ROM yang dipakai. Ada versi untuk HP yang sudah di-root, tanpa PC sama sekali, dan ada versi untuk Windows.
-- Tidak ada berkas pabrikan yang dibagikan. Firmware suara dan Wi-Fi dibaca dari HP itu sendiri setiap kali menyala.
+- Tidak ada berkas pabrikan yang dibagikan. Firmware suara, Wi-Fi, dan GPU dibaca dari HP itu sendiri setiap kali menyala.
 
 > [!WARNING]
 > Ini percobaan, bukan produk jadi. Risiko flash ditanggung sendiri. Simpan dulu salinan `boot.img` asli dari ROM sebelum mulai.
 
 > [!NOTE]
-> **Versi 2.1** sudah dicoba di Redmi S2 dengan RAM 4 GB. Yang belum pernah dicoba di HP: varian 3 GB, dan Windows selain 22000.318. **Aplikasi Android 2.2** menambahkan pemeriksaan kartu SD palsu dan pesan galat yang lebih jelas; aplikasi PC tidak berubah.
+> **Versi 2.3** menambahkan [driver GPU](#driver-gpu-pilihan) sebagai pilihan di kedua aplikasi, dan Remote Desktop jalan dengannya. Sudah dicoba di Redmi S2 dengan RAM 4 GB, di kartu yang sudah berisi Windows. Yang belum pernah dicoba di HP: membuat kartu baru dengan pilihan GPU, varian 3 GB, dan Windows selain 22000.318.
 >
 > **Masih memakai pratinjau 2.0?** Sebaiknya perbarui. UEFI-nya bisa crash kalau keyboard USB dicolok saat Windows tidak mau jalan. Di aplikasi Android, ketuk **Perbarui menu**; dengan aplikasi PC, buat lagi `boot.img`-nya lalu pasang. Kartu SD Windows-nya tidak perlu dibuat ulang.
 
@@ -29,7 +29,7 @@ Windows 11 ARM64 yang berjalan dari kartu microSD di Xiaomi Redmi S2 (Snapdragon
 | Tombol volume, tombol power (mematikan dan menyalakan layar) | Bisa |
 | USB lewat adaptor OTG | Bisa, sudah dicoba dengan adaptor jaringan USB |
 | Restart | Bisa |
-| GPU (Adreno 506) | Driver percobaan: tampilan, Direct3D dan OpenGL dipercepat GPU, dan tampil di Task Manager. Masih baru dan baru sedikit diuji — lihat [BUILDING.md](BUILDING.md) |
+| GPU (Adreno 506) | [Pilihan](#driver-gpu-pilihan), percobaan: tampilan, video, Direct3D, dan OpenGL dikerjakan GPU, dan tampil di Task Manager. Masih baru dan baru sedikit diuji |
 | Bluetooth, jaringan seluler, telepon, kamera, sensor, sidik jari, colokan headphone, pengatur kecerahan, mode tidur | Belum bisa |
 
 Dicoba di satu HP: RAM 4 GB, chip sentuh FocalTech. Varian 3 GB sudah didukung tetapi baru disimulasikan. Sebagian unit memakai chip sentuh Goodix, dan di sana layar sentuhnya tidak jalan di Windows.
@@ -86,6 +86,16 @@ Buka tab kedua, lalu pilih zip ROM atau `boot.img`-nya. Berkas aslinya tidak diu
 
 Ulangi langkah ini setiap ganti ROM atau kernel, karena menunya ikut tertimpa.
 
+## Driver GPU (pilihan)
+
+Tanpa driver ini semua gambar di Windows dikerjakan prosesor. Itu tetap jalan, hanya lebih lambat.
+
+1. Centang **Pasang driver GPU** waktu membuat kartu. Untuk kartu yang sudah berisi Windows, centang lalu pilih **Ganti driver saja** (aplikasi Android) atau **Pasang driver saja** (aplikasi PC).
+2. Pakai menu dari versi 2.3 atau yang lebih baru: ketuk **Perbarui menu** di aplikasi Android, atau buat lagi `boot.img`-nya dengan aplikasi PC lalu pasang. Firmware GPU dibaca dari HP itu sendiri oleh UEFI di dalamnya. Dengan menu lama, GPU-nya tetap mati.
+3. Nyalakan Windows dan biarkan menyala. Sesudah drivernya terpasang, Windows memberi tahu lalu restart sendiri sekali. Baru sesudah itu GPU tampil di Task Manager.
+
+Ini masih percobaan. Kalau dua kali menjatuhkan Windows, drivernya berhenti sendiri dan Windows kembali ke driver layar bawaannya. Untuk melepasnya, jalankan `C:\ysl\driver-gpu\LEPAS-GPU.cmd` di Windows, atau hilangkan centangnya lalu ganti driver lewat aplikasi; cara kedua juga bisa dipakai kalau layar di Windows tetap hitam. Direct3D-nya sampai feature level 10.1, tanpa Vulkan.
+
 ## Menjalankan Windows
 
 Pasang kartu SD ke HP lalu nyalakan. Di menu, **Volume** untuk pindah dan **Power** untuk mulai. Penyiapan pertama butuh 15 sampai 30 menit dan HP restart sendiri; pilih Windows lagi kalau menunya muncul. Sesudah itu, menu menjalankan pilihan terakhir setelah 10 detik.
@@ -99,6 +109,7 @@ Ketuk **Lepas menu** di aplikasi Android, atau pasang `boot.img` asli dari ROM l
 - **"Windows tidak jalan":** UEFI tidak bisa memulai Windows dari kartu SD, dan layarnya menulis sebabnya. Yang paling sering, kartunya belum dibuat. `boot.img` hanya menambahkan menu; Windows-nya ada di kartu SD yang dibuat aplikasi ini. Kalau sebabnya lain, sertakan foto layar itu.
 - **Muncul layar galat atau layar hitam di Windows:** tahan Power sampai HP restart, lalu pilih Android. Android tidak terpengaruh.
 - **Tidak ada suara atau Wi-Fi:** catatannya ada di `C:\ysl\hasil.txt`, `C:\Windows\Temp\yslsuara.log`, dan `C:\Windows\Temp\yslwifi.log`. Untuk memasang ulang driver, jalankan `C:\ysl\pasang.cmd` sebagai administrator.
+- **Driver GPU tidak mau jalan:** catatannya di `C:\Windows\Temp\yslgpu.log`. Yang paling sering, menunya lebih lama dari versi 2.3.
 - **"RAM belum didukung":** HP melaporkan susunan memori yang belum dikenal proyek ini, jadi Android yang dijalankan.
 - **Aplikasi bilang kartunya palsu atau rusak:** sebagian data yang ditulis tidak kembali saat dibaca. Banyak kartu murah mengaku 32 GB atau lebih padahal isinya jauh lebih kecil. Memformat ulang tidak menolong; pakai kartu asli.
 - **Pembuatan kartu gagal:** aplikasi PC menunjukkan letak catatannya. Di aplikasi Android, ketuk **Kirim catatan** di bawah pesan galatnya. Catatannya juga ada di `/data/data/io.github.okepsumatra.winysl/files/status.catatan`.
@@ -116,13 +127,13 @@ Sertakan catatan itu saat membuat issue. Isinya bisa memuat nama jaringan Wi-Fi.
 
 1. Menunya program kecil yang ditaruh di depan kernel Android di dalam `boot.img`. Untuk Android, HP diserahkan persis seperti semula. Untuk Windows, menu menyalakan daya kartu SD, layar sentuh dan USB, menaikkan kecepatan CPU, lalu menjalankan UEFI.
 2. UEFI-nya port dari [edk2-msm](https://github.com/ishakumari5/edk2-msm) dengan driver sendiri untuk kartu SD, USB, layar sentuh, dan restart. UEFI memberi Windows tabel ACPI, termasuk baterai.
-3. Tepat sebelum Windows mulai, UEFI membaca firmware suara dan Wi-Fi dari partisi HP itu sendiri dan menitipkannya di memori untuk driver Windows. Kode itu tidak memuat satu pun perintah tulis.
-4. Driver Windows berbicara langsung dengan prosesor suara dan Wi-Fi.
+3. Tepat sebelum Windows mulai, UEFI membaca firmware suara, Wi-Fi, dan GPU dari partisi HP itu sendiri dan menitipkannya di memori untuk driver Windows. Kode itu tidak memuat satu pun perintah tulis.
+4. Driver Windows berbicara langsung dengan prosesor suara dan Wi-Fi. Driver GPU yang opsional terdiri dari driver kernel buatan proyek ini, ditambah Direct3D dan OpenGL dari [Mesa](https://www.mesa3d.org/).
 
 Aplikasi Android memasang Windows dengan [wimlib](https://wimlib.net) dan [ntfs-3g](https://github.com/tuxera/ntfs-3g), yang menulis langsung ke kartu dalam bentuk padat, sama seperti alat Microsoft sendiri. Untuk membangun sendiri, lihat [BUILDING.md](BUILDING.md).
 
 ## Terima kasih
 
-[ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) dan proyek [edk2-porting](https://github.com/edk2-porting/edk2-msm), [TianoCore EDK II](https://github.com/tianocore/edk2), [SimpleInit](https://github.com/BigfootACA/simple-init), [lk2nd](https://github.com/msm8916-mainline/lk2nd), driver Linux [wcn36xx](https://wireless.wiki.kernel.org/en/users/drivers/wcn36xx), [wimlib](https://wimlib.net), [ntfs-3g](https://github.com/tuxera/ntfs-3g), serta karya Windows-on-ARM untuk [Mi A1](https://github.com/gbrsaski20/tissot-woa-msm8953) dan [Redmi 5A](https://github.com/shuklasubrat/windows-on-riva-msm8917). Lisensi: [THIRD-PARTY.md](THIRD-PARTY.md).
+[ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) dan proyek [edk2-porting](https://github.com/edk2-porting/edk2-msm), [TianoCore EDK II](https://github.com/tianocore/edk2), [SimpleInit](https://github.com/BigfootACA/simple-init), [lk2nd](https://github.com/msm8916-mainline/lk2nd), driver Linux [wcn36xx](https://wireless.wiki.kernel.org/en/users/drivers/wcn36xx), [Mesa](https://www.mesa3d.org/) dan driver freedreno-nya, [wimlib](https://wimlib.net), [ntfs-3g](https://github.com/tuxera/ntfs-3g), serta karya Windows-on-ARM untuk [Mi A1](https://github.com/gbrsaski20/tissot-woa-msm8953) dan [Redmi 5A](https://github.com/shuklasubrat/windows-on-riva-msm8917). Lisensi: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Proyek ini tidak berhubungan dengan Xiaomi, Qualcomm, maupun Microsoft.

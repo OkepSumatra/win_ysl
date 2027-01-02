@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -31,6 +32,8 @@ final class Rupa {
         Button b = new Button(c); b.setAllCaps(false); b.setTextSize(15); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); b.setStateListAnimator(null); b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(dp(18), dp(10), dp(18), dp(10)); int depan = utama ? isiAksen : aksen;
         b.setTextColor(new ColorStateList(new int[][] {{-android.R.attr.state_enabled}, {}}, new int[] {redup, depan})); GradientDrawable d = new GradientDrawable(); d.setCornerRadius(dp(10)); d.setColor(new ColorStateList(new int[][] {{-android.R.attr.state_enabled}, {}}, new int[] {abu, utama ? aksen : abu})); b.setBackground(new RippleDrawable(ColorStateList.valueOf(depan & 0x33FFFFFF), d, null)); b.setOnClickListener(k); return b;
     }
+
+    CheckBox centang(String s, boolean ya) { CheckBox b = new CheckBox(c); b.setText(s); b.setTextSize(15); b.setTextColor(teks); b.setButtonTintList(ColorStateList.valueOf(aksen)); b.setMinHeight(dp(48)); b.setPadding(dp(6), 0, 0, 0); b.setChecked(ya); return b; }
 
     LinearLayout tegak() { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
     LinearLayout kartu() { LinearLayout l = tegak(); l.setBackground(kotak(kartu, 16)); l.setPadding(dp(20), dp(18), dp(20), dp(20)); return l; }

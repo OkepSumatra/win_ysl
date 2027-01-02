@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 SINI = Path(__file__).resolve().parent; AKAR = SINI.parent.parent; sys.path[:0] = [str(SINI.parent), str(SINI.parent / "bare")]
 import buat_dualboot as D, lokal      # lokal.py: salin dari lokal.contoh.py
-UEFI, DTB = (AKAR / "boot-ysl-v16.img").read_bytes(), (AKAR / "dtb/uefi-ysl.dtb").read_bytes(); HAL = 2048
+UEFI, DTB = (AKAR / "boot-ysl-v17.img").read_bytes(), (AKAR / "dtb/uefi-ysl.dtb").read_bytes(); HAL = 2048
 ASLI = {k: Path(v) for k, v in lokal.BOOT.items()}
 os.environ["WINDOWSREDMIS2_LANG"] = "id"; rata = D.rata; NAMA = lambda: f"apl{os.getpid()}-{threading.get_ident()}"      # uji berjalan bersamaan, berkas antaranya tidak boleh bertabrakan
 
@@ -100,7 +100,7 @@ def uji_salah(exe, t):
 def uji_emulator(exe, t):
     """Kode mesin hasil aplikasi dijalankan di CPU tiruan: Android dan Windows, untuk tiap kernel."""
     a = urai_img(ASLI["utama"].read_bytes()); (t / "tanpa-efi.img").write_bytes(rakit_img(tanpa_efi(a[1]), a[2], a[3])); f = dict(ASLI, **{"tanpa EFI": t / "tanpa-efi.img"}); p = []
-    for i, (n, x) in enumerate(f.items()): o = t / f"emu{i}.img"; r, k = jalankan(exe, x, o); assert r == 0, k; p.append((n, subprocess.Popen([sys.executable, "-u", str(SINI.parent / "bare/uji_dualboot.py"), str(o), str(x), str(AKAR / "boot-ysl-v16.img"), "android_bawaan", "android_dipilih", "isi_rusak", "galat", "daya_mati_semua", "windows_ingat", "ram_3gb"] + (["windows_dipilih"] if i in (1, 3) else []), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
+    for i, (n, x) in enumerate(f.items()): o = t / f"emu{i}.img"; r, k = jalankan(exe, x, o); assert r == 0, k; p.append((n, subprocess.Popen([sys.executable, "-u", str(SINI.parent / "bare/uji_dualboot.py"), str(o), str(x), str(AKAR / "boot-ysl-v17.img"), "android_bawaan", "android_dipilih", "isi_rusak", "galat", "daya_mati_semua", "windows_ingat", "ram_3gb"] + (["windows_dipilih"] if i in (1, 3) else []), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
     for n, q in p: k = q.communicate(timeout=110)[0]; yield f"{'LULUS' if not q.returncode else 'GAGAL'} emulator, kernel {n}: " + ("; ".join(b.split(" ", 1)[1].split(":")[0] for b in k.splitlines() if b.startswith("LULUS ")) if not q.returncode else k[-1500:])
 
 

@@ -17,12 +17,14 @@ static int salin(void *t, u32 letak, u32 n) {
     MmUnmapIoSpace((void *)v, p); return 1;
 }
 void *hal_titipan(int mana, ULONG maks, ULONG *n, ULONG tag) {
-    static const char *const nama[FW_BANYAK] = {"audio", "Wi-Fi", "kalibrasi Wi-Fi"}; struct fw_titipan h;
-    if (milik_windows()) { h_log("firmware %s: UEFI ini belum menitipkannya (perlu v15 ke atas)\n", nama[mana]); return NULL; }
+    static const char *const nama[FW_BANYAK] = {"audio", "Wi-Fi", "kalibrasi Wi-Fi", "GPU pm4", "GPU pfp", "GPU zap.mdt", "GPU zap.b02"}; struct fw_titipan h; int perlu = mana < FW_GPU ? 15 : 17;
+    if (milik_windows()) { h_log("firmware %s: UEFI ini belum menitipkannya (perlu v%d ke atas)\n", nama[mana], perlu); return NULL; }
     if (!salin(&h, 0, sizeof h) || h.tanda != FW_TITIP || h.versi != 1) { h_log("firmware %s: titipan UEFI kosong\n", nama[mana]); return NULL; }
     u32 letak = h.b[mana].letak, p = h.b[mana].panjang; if (h.b[mana].hasil) { h_log("firmware %s: UEFI tidak bisa membacanya dari HP (%d)\n", nama[mana], h.b[mana].hasil); return NULL; }
+    if (!p && !letak) { h_log("firmware %s: UEFI ini belum menitipkannya (perlu v%d ke atas)\n", nama[mana], perlu); return NULL; }
     if (!p || p > maks || letak & 4095 || letak < 4096 || letak > FW_RAM_N || p > FW_RAM_N - letak) { h_log("firmware %s: titipan UEFI tidak masuk akal\n", nama[mana]); return NULL; }
     u8 *t = ExAllocatePool2(POOL_FLAG_PAGED, p, tag); if (!t) return NULL;
     if (!salin(t, letak, p) || fw_jumlah(t, p) != h.b[mana].jumlah) { h_log("firmware %s: titipan UEFI berubah di RAM\n", nama[mana]); ExFreePoolWithTag(t, tag); return NULL; }
     h_log("firmware %s: %d byte dari titipan UEFI\n", nama[mana], p); *n = p; return t;
 }
+u32 hal_titipan_total(void) { struct fw_titipan h; return milik_windows() || !salin(&h, 0, sizeof h) || h.tanda != FW_TITIP || h.versi != 1 ? 0 : h.total; }      /* ujung titipan, dihitung dari FW_RAM; 0 = tidak ada */

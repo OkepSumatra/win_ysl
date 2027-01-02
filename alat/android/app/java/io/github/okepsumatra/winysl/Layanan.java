@@ -33,10 +33,10 @@ public final class Layanan extends Service {
     private static volatile boolean berhenti; private static volatile File tandaBatal;
     private PowerManager.WakeLock bangun; private WifiManager.WifiLock wifi; private long notifTerakhir;
 
-    static void mulai(Context c, String kerja, String nama) { mulai(c, kerja, nama, null, Esd.BAWAAN); }
-    /** esd null = Windows yang diunduh aplikasi ini. */
-    static void mulai(Context c, String kerja, String nama, String esd, Esd.Edisi w) {
-        c.startForegroundService(new Intent(c, Layanan.class).putExtra("kerja", kerja).putExtra("nama", nama).putExtra("esd", esd).putExtra("gambar", w.gambar).putExtra("edisi", w.edisi).putExtra("build", w.build).putExtra("sp", w.sp).putExtra("bahasa", w.bahasa).putExtra("windows", w.nama));
+    static void mulai(Context c, String kerja, String nama) { mulai(c, kerja, nama, null, Esd.BAWAAN, false); }
+    /** esd null = Windows yang diunduh aplikasi ini. gpu = driver GPU ikut dipasang. */
+    static void mulai(Context c, String kerja, String nama, String esd, Esd.Edisi w, boolean gpu) {
+        c.startForegroundService(new Intent(c, Layanan.class).putExtra("kerja", kerja).putExtra("gpu", gpu).putExtra("nama", nama).putExtra("esd", esd).putExtra("gambar", w.gambar).putExtra("edisi", w.edisi).putExtra("build", w.build).putExtra("sp", w.sp).putExtra("bahasa", w.bahasa).putExtra("windows", w.nama));
     }
     static void batalkan() { berhenti = true; File f = tandaBatal; if (f != null) try { if (!f.createNewFile()) Log.i("winysl", "sudah dibatalkan"); } catch (IOException e) { Log.w("winysl", e); } }
 
@@ -49,17 +49,17 @@ public final class Layanan extends Service {
     @Override public int onStartCommand(Intent i, int f, int id) {
         startForeground(1, notif(T.t("Menyiapkan", "Preparing"), -1)); String kerja = i == null ? null : i.getStringExtra("kerja"), nama = i == null ? null : i.getStringExtra("nama");
         synchronized (K) { if (K.kerja != null) return START_NOT_STICKY; if (kerja == null) { stopSelf(); return START_NOT_STICKY; } K.kerja = kerja; }
-        berhenti = false; tandaBatal = null; K.galat = null; K.selesai = null; K.judul = ""; K.langkah = T.t("Menyiapkan", "Preparing"); K.rinci = ""; K.porsi = -1; K.bisaBatal = false; String esd = i.getStringExtra("esd"); Esd.Edisi w = esd == null ? Esd.BAWAAN : new Esd.Edisi(i.getIntExtra("gambar", 0), i.getStringExtra("edisi"), i.getIntExtra("build", 0), i.getStringExtra("sp"), i.getStringExtra("bahasa"), i.getStringExtra("windows")); new Thread(() -> kerjakan(kerja, nama, esd, w), "kerja").start(); return START_NOT_STICKY;
+        berhenti = false; tandaBatal = null; K.galat = null; K.selesai = null; K.judul = ""; K.langkah = T.t("Menyiapkan", "Preparing"); K.rinci = ""; K.porsi = -1; K.bisaBatal = false; String esd = i.getStringExtra("esd"); Esd.Edisi w = esd == null ? Esd.BAWAAN : new Esd.Edisi(i.getIntExtra("gambar", 0), i.getStringExtra("edisi"), i.getIntExtra("build", 0), i.getStringExtra("sp"), i.getStringExtra("bahasa"), i.getStringExtra("windows")); boolean gpu = i.getBooleanExtra("gpu", false); new Thread(() -> kerjakan(kerja, nama, esd, w, gpu), "kerja").start(); return START_NOT_STICKY;
     }
 
-    private void kerjakan(String kerja, String nama, String esd, Esd.Edisi w) {
+    private void kerjakan(String kerja, String nama, String esd, Esd.Edisi w, boolean gpu) {
         PowerManager p = getSystemService(PowerManager.class); bangun = p.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "winysl:kerja"); bangun.acquire(6 * 3600_000L); String galat = null, selesai = null;
         try {
             switch (kerja) {
                 case "pasang": menu(true); selesai = T.t("Menu sudah terpasang. Mulai sekarang HP menanyakan Android atau Windows setiap kali menyala. Windows baru bisa dipilih kalau kartu SD Windows-nya sudah dibuat.", "The menu is installed. From now on the phone asks for Android or Windows every time it starts. Windows can only be chosen once the Windows SD card has been created."); break;
                 case "lepas": menu(false); selesai = T.t("Menu sudah dilepas. HP langsung masuk Android seperti semula.", "The menu is removed. The phone goes straight to Android again."); break;
-                case "kartu": case "ikuti-kartu": kartu(nama, kerja.equals("ikuti-kartu"), esd, w); selesai = T.t("Kartu Windows sudah jadi. Restart HP, lalu pilih Windows di menu yang muncul. Penyiapan pertama butuh sekitar 10 menit.", "The Windows card is ready. Restart the phone and choose Windows in the menu. The first setup takes about 10 minutes."); break;
-                case "driver": case "ikuti-driver": driver(kerja.equals("ikuti-driver")); selesai = T.t("Driver sudah diganti. Windows memasangnya sendiri saat menyala lagi.", "The drivers were replaced. Windows installs them by itself the next time it starts."); break;
+                case "kartu": case "ikuti-kartu": kartu(nama, kerja.equals("ikuti-kartu"), esd, w, gpu); selesai = T.t("Kartu Windows sudah jadi. Restart HP, lalu pilih Windows di menu yang muncul. Penyiapan pertama butuh sekitar 10 menit.", "The Windows card is ready. Restart the phone and choose Windows in the menu. The first setup takes about 10 minutes.") + (gpu ? T.t(" GPU belum tampil sampai Windows restart sendiri sekali, sesudah masuk desktop dan drivernya terpasang.", " The GPU does not show up until Windows has restarted itself once, after you reach the desktop and the driver is installed.") : ""); break;
+                case "driver": case "ikuti-driver": driver(kerja.equals("ikuti-driver"), gpu); selesai = T.t("Driver sudah diganti. Windows memasangnya sendiri saat menyala lagi.", "The drivers were replaced. Windows installs them by itself the next time it starts.") + (gpu ? T.t(" GPU belum tampil sampai Windows restart sendiri sekali, sekitar tiga menit sesudah menyala.", " The GPU does not show up until Windows has restarted itself once, about three minutes after it starts.") : ""); break;
                 default: throw new Salah("Pekerjaan tidak dikenal.", "Unknown task.");
             }
         } catch (Salah e) { galat = e.getMessage(); } catch (InterruptedException e) { galat = T.t("Dibatalkan.", "Cancelled."); }
@@ -111,15 +111,20 @@ public final class Layanan extends Service {
 
     private void daya() throws Salah { BatteryManager b = getSystemService(BatteryManager.class); int n = b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY); if (n > 0 && n < 30 && !b.isCharging()) throw new Salah("Baterai tinggal " + n + "%. Colok pengisi daya dulu, karena prosesnya bisa sampai satu jam.", "The battery is at " + n + "%. Connect the charger first, this can take up to an hour."); }
 
-    private void kartu(String nama, boolean ikuti, String sendiri, Esd.Edisi w) throws Salah, IOException, GeneralSecurityException, InterruptedException {
+    private void kartu(String nama, boolean ikuti, String sendiri, Esd.Edisi w, boolean gpu) throws Salah, IOException, GeneralSecurityException, InterruptedException {
         String j = T.t("Membuat kartu Windows", "Creating the Windows card"); K.bisaBatal = true; if (ikuti) { pantau(j); return; } if (nama == null || !Siapkan.namaSah(nama)) throw new Salah("Nama akun Windows itu tidak bisa dipakai.", "That Windows account name cannot be used."); daya();
         Map<String, String> info = Akar.info(this); if (info == null) throw tanpaRoot(); String kartu = info.get("kartu"); if (kartu == null) throw new Salah("Tidak ada kartu SD di HP ini.", "There is no SD card in this phone.");
-        String esd = sendiri != null ? sendiri : esd(j); langkah(j, T.t("Menandatangani driver", "Signing the drivers"), -1, ""); File isi = Siapkan.isi(this, nama, w); if (berhenti) throw new InterruptedException();
+        String esd = sendiri != null ? sendiri : esd(j); langkah(j, T.t("Menandatangani driver", "Signing the drivers"), -1, ""); File isi = Siapkan.isi(this, nama, w, gpu ? Siapkan.GPU_PASANG : Siapkan.GPU_TIDAK); if (gpu) firmwareGpu(isi); if (berhenti) throw new InterruptedException();
         try { mesin(Akar.mesin(this) + " kartu " + Akar.kutip(kartu) + " " + Akar.kutip(esd) + " " + w.gambar + " " + Akar.kutip(isi.getPath()) + " " + Akar.kutip(status(this).getPath())); pantau(j); } finally { Akar.hapus(isi); }
     }
-    private void driver(boolean ikuti) throws Salah, IOException, GeneralSecurityException, InterruptedException {
+    /** Firmware GPU milik HP ini sendiri disalin ke Windows di kartunya: cadangan untuk ROM yang partisi vendornya tidak bisa dibaca UEFI. Tidak ada = biar UEFI saja. */
+    private void firmwareGpu(File isi) throws IOException, InterruptedException {
+        File d = new File(isi, "ntfs/Windows/System32/yslgpu"); if (!d.mkdirs()) throw new IOException(d.getPath()); String k = Akar.kutip(d.getPath());
+        Akar.Hasil h = Akar.jalankan("for f in a530_pm4.fw a530_pfp.fw a506_zap.mdt a506_zap.b02; do for d in /vendor/firmware /system/vendor/firmware /system/etc/firmware; do [ -s $d/$f ] && cat $d/$f > " + k + "/$f && break; done; done; chmod 644 " + k + "/*; ls -l " + k, 20); Log.i("winysl", "firmware GPU: " + h.keluar.trim().replace('\n', ';')); File[] b = d.listFiles(); if (b == null || b.length != 4) Akar.hapus(d);
+    }
+    private void driver(boolean ikuti, boolean gpu) throws Salah, IOException, GeneralSecurityException, InterruptedException {
         String j = T.t("Mengganti driver", "Replacing the drivers"); if (ikuti) { pantau(j); return; } Map<String, String> info = Akar.info(this); if (info == null) throw tanpaRoot(); String kartu = info.get("kartu"); if (kartu == null) throw new Salah("Tidak ada kartu SD di HP ini.", "There is no SD card in this phone.");
-        langkah(j, T.t("Menandatangani driver", "Signing the drivers"), -1, ""); File isi = Siapkan.isi(this, null, Esd.BAWAAN); try { mesin(Akar.mesin(this) + " driver " + Akar.kutip(kartu) + " " + Akar.kutip(isi.getPath()) + " " + Akar.kutip(status(this).getPath())); pantau(j); } finally { Akar.hapus(isi); }
+        langkah(j, T.t("Menandatangani driver", "Signing the drivers"), -1, ""); File isi = Siapkan.isi(this, null, Esd.BAWAAN, gpu ? Siapkan.GPU_PASANG : "1".equals(info.get("gpu")) ? Siapkan.GPU_LEPAS : Siapkan.GPU_TIDAK); if (gpu) firmwareGpu(isi); try { mesin(Akar.mesin(this) + " driver " + Akar.kutip(kartu) + " " + Akar.kutip(isi.getPath()) + " " + Akar.kutip(status(this).getPath())); pantau(j); } finally { Akar.hapus(isi); }
     }
 
     /** Berkas Windows: unduhan aplikasi ini, atau berkas yang sama di folder Download, atau diunduh sekarang. */

@@ -105,10 +105,13 @@ static long lengkapi(ysl_permukaan *p, D3DKMT_HANDLE h) { alignas(16) static LON
 
 struct pipe_resource *ysl_d3d_buat(Device *d, const D3D10DDIARG_CREATERESOURCE *c, struct pipe_resource *t, HANDLE hRT, ysl_permukaan **hasil) {
    ysl_permukaan *p = baru(d, hRT); if (!p) return NULL; uint32_t b = util_format_get_blocksize(t->format), bl = util_format_get_nblocksx(t->format, t->width0), bt = util_format_get_nblocksy(t->format, t->height0);
-   p->a.tanda = YSL_TANDA; p->a.sifat = YA_CPU | (c->MiscFlags & (D3D10_DDI_RESOURCE_MISC_SHARED | 0x100) ? YA_BERSAMA : 0) | (c->pPrimaryDesc ? YA_LAYAR : 0); p->a.lebar = t->width0; p->a.tinggi = t->height0; p->a.pitch = align(bl * b, 64 * b); p->a.ukuran = (uint64_t)p->a.pitch * align(bt, 4); p->a.format = format_layar(c->Format);
+   /* Gambar untuk layar tidak langsung (Remote Desktop) hanya dibaca driver layar jarak jauh, tidak pernah dipindai pengatur layar HP. Jadi bukan "primary" (dxgkrnl hanya menuntut gambar yang dibagi)
+      dan tempatnya memori biasa. Kalau dianggap gambar layar HP: RAM layar (21 MB) tidak muat untuk dua layar, penjadwal menahan gambar dwm selamanya, layar jarak jauh hitam lalu sesinya diputus. */
+   const bool dipindai = c->pPrimaryDesc && !(c->pPrimaryDesc->Flags & 0x8 /* DXGI_DDI_PRIMARY_INDIRECT */);
+   p->a.tanda = YSL_TANDA; p->a.sifat = YA_CPU | (c->MiscFlags & (D3D10_DDI_RESOURCE_MISC_SHARED | 0x100) ? YA_BERSAMA : 0) | (dipindai ? YA_LAYAR : 0); p->a.lebar = t->width0; p->a.tinggi = t->height0; p->a.pitch = align(bl * b, 64 * b); p->a.ukuran = (uint64_t)p->a.pitch * align(bt, 4); p->a.format = format_layar(c->Format);
    if (c->pPrimaryDesc) { const DXGI_DDI_RATIONAL &s = c->pPrimaryDesc->ModeDesc.RefreshRate; p->a.segar = s.Denominator ? (s.Numerator + s.Denominator / 2) / s.Denominator : 60; }
    ysl_sumber u = {YSL_TANDA, (uint32_t)c->Format, t->width0, t->height0, c->BindFlags, p->a.sifat};
-   D3DDDI_ALLOCATIONINFO2 i; memset(&i, 0, sizeof i); i.pPrivateDriverData = &p->a; i.PrivateDriverDataSize = sizeof p->a; if (c->pPrimaryDesc) { i.VidPnSourceId = c->pPrimaryDesc->VidPnSourceId; i.Flags.Primary = 1; }
+   D3DDDI_ALLOCATIONINFO2 i; memset(&i, 0, sizeof i); i.pPrivateDriverData = &p->a; i.PrivateDriverDataSize = sizeof p->a; if (dipindai) { i.VidPnSourceId = c->pPrimaryDesc->VidPnSourceId; i.Flags.Primary = 1; }
    D3DDDICB_ALLOCATE k; memset(&k, 0, sizeof k); k.pPrivateDriverData = &u; k.PrivateDriverDataSize = sizeof u; k.hResource = hRT; k.NumAllocations = 1; k.pAllocationInfo2 = &i;
    HRESULT r = d->KTCallbacks.pfnAllocateCb(d->hDevice, &k); if (FAILED(r)) { LAPOR("gambar %ux%u ditolak: %08lx\n", t->width0, t->height0, r); free(p); return NULL; }
    if (!p->a.gva) LAPOR("alamat GPU gambar %ux%u tidak dikembalikan kernel\n", t->width0, t->height0);

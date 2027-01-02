@@ -1,0 +1,497 @@
+Licences of yslumd.dll, yslumd64.dll, yslumd32.dll and yslgl.dll
+Lisensi yslumd.dll, yslumd64.dll, yslumd32.dll dan yslgl.dll
+
+These files are built from Mesa 25.0.7 (https://www.mesa3d.org/) with the changes in
+https://github.com/OkepSumatra/win_ysl/tree/main/alat/gpu/mesa. The Mesa project does not
+support this build; please do not report its problems to Mesa.
+
+yslgpu.sys is a separate program, licensed GPL-2.0-only. Its source code is in
+https://github.com/OkepSumatra/win_ysl/tree/main/alat/gpu and alat/inti.
+
+Mesa, MIT licence. Copyright notices found in the source files used for this build:
+
+  (C) Copyright IBM Corporation 2004
+  (C) Copyright IBM Corporation 2006
+  (C) Copyright yohhoy 2012
+  Copyright (C) 1999 Wittawat Yamwong
+  Copyright (c) 1999-2000 Pawel W. Olszta
+  Copyright (C) 1999-2001 Brian Paul
+  Copyright (C) 1999-2002 Brian Paul
+  Copyright (C) 1999-2003 Brian Paul
+  Copyright (C) 1999-2004 Brian Paul
+  Copyright (C) 1999-2005 Brian Paul
+  Copyright (C) 1999-2006 Brian Paul
+  Copyright (C) 1999-2007 Brian Paul
+  Copyright (C) 1999-2008 Brian Paul
+  Copyright (C) 1999-2009 VMware, Inc
+  Copyright (C) 1999-2010 Brian Paul
+  Copyright (C) 1999-2010 VMware, Inc
+  Copyright (C) 1999-2013 VMware, Inc
+  Copyright (C) 1999-2016 Brian Paul, et al
+  Copyright (C) 2003 Felix Kuehling
+  Copyright (C) 2004 David Airlie
+  Copyright (C) 2004 Roland Scheidegger
+  Copyright (C) 2004-2007 Brian Paul
+  Copyright (C) 2004-2008 Brian Paul
+  Copyright (C) 2005-2007 Brian Paul
+  Copyright (C) 2006 Brian Paul
+  Copyright (c) 2008 VMware, Inc
+  Copyright (C) 2008 VMware, Inc
+  Copyright (c) 2008-2009 VMware, Inc
+  Copyright (c) 2008-2010 VMware, Inc
+  Copyright (c) 2008-2016 VMware, Inc
+  Copyright (C) 2009 Chia-I Wu <olv@0xlab.org>
+  Copyright (C) 2009 VMware, Inc
+  Copyright (c) 2009 VMware, Inc
+  Copyright (C) 2009-2010 VMware, Inc
+  Copyright (C) 2009-2011 VMware, Inc
+  Copyright (C) 2010 Belen Masia (bmasia@unizar.es)
+  Copyright (C) 2010 Brian Paul
+  Copyright (C) 2010 Diego Gutierrez (diegog@unizar.es)
+  Copyright (C) 2010 Fernando Navarro (fernandn@microsoft.com)
+  Copyright (C) 2010 Intel Corporation
+  Copyright (C) 2010 Jorge Jimenez (jorge@iryoku.com)
+  Copyright (C) 2010 Jose I. Echevarria (joseignacioechevarria@gmail.com)
+  Copyright (C) 2010 LunarG Inc
+  Copyright (C) 2010 VMware, Inc
+  Copyright (c) 2010 VMware, Inc
+  Copyright (C) 2011 Lauri Kasanen (cand@gmx.com)
+  Copyright (C) 2011 LunarG, Inc
+  Copyright (C) 2011 Marek Olšák <maraeo@gmail.com>
+  Copyright (C) 2011 Morgan Armand <morgan.devel@gmail.com>
+  Copyright (C) 2011 Red Hat Inc
+  Copyright (C) 2011 VMware, Inc
+  Copyright (c) 2011 VMware, Inc
+  Copyright (c) 2012 - 2023 Krzysztof Gabis
+  Copyright (C) 2012 Intel Corporation
+  Copyright (c) 2012 Intel Corporation
+  Copyright (C) 2012 Rob Clark <robclark@freedesktop.org>
+  Copyright (C) 2012-2013 LunarG, Inc
+  Copyright (C) 2012-2016, Yann Collet
+  Copyright (c) 2012-2019 Christian Rau <rauy@users.sourceforge.net>
+  Copyright (C) 2013 LunarG, Inc
+  Copyright (C) 2013 Rob Clark <robclark@freedesktop.org>
+  Copyright (C) 2013 Timothy Arceri
+  Copyright (C) 2014 Intel Corporation
+  Copyright (C) 2014 Rob Clark <robclark@freedesktop.org>
+  Copyright (C) 2014-2016 Emil Velikov <emil.l.velikov@gmail.com>
+  Copyright (c) 2014-2016 The Khronos Group Inc
+  Copyright (c) 2014-2024 The Khronos Group Inc
+  Copyright (c) 2015 Intel Corporation
+  Copyright (C) 2015 Intel Corporation
+  Copyright (c) 2015-2024 The Khronos Group Inc
+  Copyright (C) 2016 Advanced Micro Devices, Inc
+  Copyright (C) 2016 Ilia Mirkin
+  Copyright (C) 2016 Intel Corporation
+  Copyright (C) 2016 Miklós Máté
+  Copyright (C) 2016 Steven Toth <stoth@kernellabs.com>
+  Copyright (C) 2016 Zodiac Inflight Innovations
+  Copyright (C) 2017 Intel Corporation
+  Copyright (c) 2017 Intel Corporation
+  Copyright (C) 2017 Red Hat
+  Copyright (c) 2017-2022 Hans-Kristian Arntzen
+  Copyright (C) 2018 Red Hat
+  Copyright (C) 2018 Rhys Perry
+  Copyright (C) 2018-2019 Intel Corporation
+  Copyright (C) 2019 Alyssa Rosenzweig
+  Copyright (C) 2019 Andreas Baierl
+  Copyright (C) 2019 Collabora, Ltd
+  Copyright (C) 2019-2021 Collabora, Ltd
+  Copyright (C) 2020 Google LLC
+  Copyright (C) 2020 Google, Inc
+  Copyright (C) 2020-2021 Collabora, Ltd
+  Copyright (C) 2021 Advanced Micro Devices, Inc
+  Copyright (C) 2022 Advanced Micro Devices, Inc
+  Copyright (c) 2022 Collabora Ltd
+  Copyright (C) 2022 Collabora, Ltd
+  Copyright (C) 2022 Yongang Luo
+  Copyright (c) 2023 Valve Corporation
+  Copyright (C) 2024 Advanced Micro Devices, Inc
+  Copyright (C) Intel Corp. 2006
+  Copyright 1998-1999 Precision Insight, Inc., Cedar Park, Texas
+  Copyright 1999-2006 Brian Paul
+  Copyright 1999-2008 Brian Paul
+  Copyright 2002 VMware, Inc
+  Copyright 2002-2008 VMware, Inc
+  Copyright 2003 VMware, Inc
+  Copyright 2004 VMware, Inc
+  Copyright 2005 Stephane Marchesin
+  Copyright 2005 VMware, Inc
+  Copyright 2006 VMware, Inc
+  Copyright 2006 VMware, Inc., Bismarck, ND. USA
+  Copyright 2006-2008 VMware, Inc., USA
+  Copyright 2007 VMware, Inc
+  Copyright 2007-2008 Red Hat, Inc
+  Copyright 2007-2008 VMware, Inc
+  Copyright 2007-2009 VMware, Inc
+  Copyright 2007-2010 VMware, Inc
+  Copyright 2007-2013 VMware, Inc
+  Copyright 2007-2018 VMware, Inc
+  Copyright 2007-2023 VMware, Inc
+  Copyright 2008 Dennis Smit
+  Copyright 2008 VMware, Inc
+  Copyright 2008-2009 VMware, Inc
+  Copyright 2008-2010 VMware, Inc
+  Copyright 2009 Marek Olšák <maraeo@gmail.com>
+  Copyright 2009 VMware, Inc
+  Copyright 2009 Younes Manton
+  Copyright 2009, VMware, Inc
+  Copyright 2009-2010 VMware, Inc
+  Copyright 2009-2013 VMware, Inc
+  Copyright 2010 Christian König
+  Copyright 2010 Jakob Bornecrantz
+  Copyright 2010 Luca Barbieri
+  Copyright 2010 Marek Olšák <maraeo@gmail.com>
+  Copyright 2010 Red Hat Inc
+  Copyright 2010 VMware, Inc
+  Copyright 2010, VMware, inc
+  Copyright 2010-2012 VMware, Inc
+  Copyright 2011 Christian König
+  Copyright 2011 Dave Airlie (ARB_vertex_type_2_10_10_10_rev support)
+  Copyright 2011 Intel Corporation
+  Copyright 2011 Lauri Kasanen
+  Copyright 2011 LunarG, Inc
+  Copyright 2011 Maarten Lankhorst
+  Copyright 2011 Marek Olšák <maraeo@gmail.com>
+  Copyright 2011 Red Hat Inc
+  Copyright 2011 VMware, Inc
+  Copyright 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018 The Regents of the
+  Copyright 2012 Christian König
+  Copyright 2012 Francisco Jerez
+  Copyright 2012 Google, Inc
+  Copyright 2012 Marek Olšák <maraeo@gmail.com>
+  Copyright 2012 VMware, Inc
+  Copyright 2012-2021 VMware, Inc
+  Copyright 2013 Advanced Micro Devices, Inc
+  Copyright 2013 Grigori Goronzy <greg@chown.ath.cx>
+  Copyright 2013 Intel Corporation
+  Copyright 2013 Marek Olšák <maraeo@gmail.com>
+  Copyright 2013 VMware, Inc
+  Copyright 2014 Advanced Micro Devices, Inc
+  Copyright 2014 Connor Abbott
+  Copyright 2014 Ilia Mirkin
+  Copyright 2014 Intel Corporation
+  Copyright 2014 VMware, Inc
+  Copyright 2015 Advanced Micro Devices, Inc
+  Copyright 2015 Philip Taylor <philip@zaynar.co.uk>
+  Copyright 2015 VMware, Inc
+  Copyright 2015-2016 Collabora Ltd
+  Copyright 2015-2025 The Khronos Group Inc
+  Copyright 2016 Advanced Micro Devices, Inc
+  Copyright 2016 Ilia Mirkin
+  Copyright 2016 Nayan Deshmukh
+  Copyright 2016 Red Hat
+  Copyright 2016 VMware, Inc
+  Copyright 2017 Advanced Micro Devices, Inc
+  Copyright 2017 Google
+  Copyright 2017 Intel Corporation
+  Copyright 2017 Timothy Arceri
+  Copyright 2017 Valve Corporation
+  Copyright 2018 Advanced Micro Devices, Inc
+  Copyright 2018 Collabora Ltd
+  Copyright 2018 VMware, Inc
+  Copyright 2018-2019 Collabora Ltd
+  Copyright 2019 Advanced Micro Devices, Inc
+  Copyright 2019 Collabora, Ltd
+  Copyright 2019 Intel Corporation
+  Copyright 2019 Red Hat
+  Copyright 2019 VMware, Inc
+  Copyright 2020 Collabora, Ltd
+  Copyright 2020 Lag Free Games, LLC
+  Copyright 2020 Raspberry Pi Ltd
+  Copyright 2020 Red Hat
+  Copyright 2020 Red Hat, Inc
+  Copyright 2020 Serge Martin
+  Copyright 2021 Advanced Micro Devices, Inc
+  Copyright 2021 Snap Inc
+  Copyright 2022 Advanced Micro Devices, Inc
+  Copyright 2022 Alyssa Rosenzweig
+  Copyright 2022 Google LLC
+  Copyright 2022 Red Hat
+  Copyright 2022 Yonggang Luo
+  Copyright 2023 Advanced Micro Devices, Inc
+  Copyright 2023 Alyssa Rosenzweig
+  Copyright 2023 Igalia S.L
+  Copyright 2023 Intel Corporation
+  Copyright 2023 Red Hat
+  Copyright 2023 Valve Corpoation
+  Copyright 2023 Valve Corporation
+  Copyright 2024 Advanced Micro Devices, Inc
+  Copyright 2024 Igalia S.L
+  Copyright 2024 Intel Corporation
+  Copyright 2024 Valve Corpoation
+  Copyright 2024 Valve Corporation
+  Copyright 2025 Advanced Micro Devices, Inc
+  Copyright yohhoy 2012
+  Copyright © 1988-2004 Keith Packard and Bart Massey
+  Copyright © 2003 Felix Kuehling
+  Copyright © 2007 Carl Worth
+  Copyright © 2008 Intel Corporation
+  Copyright © 2008, 2009 Intel Corporation
+  Copyright © 2008, 2010 Intel Corporation
+  Copyright © 2009 Intel Corporation
+  Copyright © 2009 Jeremy Huddleston, Julien Cristau, and Matthieu Herrb
+  Copyright © 2009,2012 Intel Corporation
+  Copyright © 2009-2010 Mikhail Gusarov
+  Copyright © 2009-2012 Intel Corporation
+  Copyright © 2010 Intel Corporation
+  Copyright © 2010 Luca Barbieri
+  Copyright © 2010 Valve Software
+  Copyright © 2010, 2011 Intel Corporation
+  Copyright © 2010-2011 Intel Corporation
+  Copyright © 2011 Intel Corporation
+  Copyright © 2011 Marek Olšák <maraeo@gmail.com>
+  Copyright © 2012 Collabora, Ltd
+  Copyright © 2012 Intel Corporation
+  Copyright © 2012 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2012 Rob Clark <robdclark@gmail.com>
+  Copyright © 2012 Yaakov Selkowitz and Keith Packard
+  Copyright © 2012,2015 Intel Corporation
+  Copyright © 2012-2017 Intel Corporation
+  Copyright © 2012-2018 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2012-2018 Rob Clark <robdclark@gmail.com>
+  Copyright © 2013 Gregory Hainaut <gregory.hainaut@gmail.com>
+  Copyright © 2013 Intel Corporation
+  Copyright © 2013 Marek Olšák <maraeo@gmail.com>
+  Copyright © 2013 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2013 Rob Clark <robdclark@gmail.com>
+  Copyright © 2014 - 2015 Collabora, Ltd
+  Copyright © 2014 Broadcom
+  Copyright © 2014 Connor Abbott
+  Copyright © 2014 Intel Corporation
+  Copyright © 2014 Red Hat
+  Copyright © 2014 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2014 Valve Corporation
+  Copyright © 2014-2015 Broadcom
+  Copyright © 2015 Broadcom
+  Copyright © 2015 Connor Abbott
+  Copyright © 2015 Intel
+  Copyright © 2015 Intel Corporation
+  Copyright © 2015 Red Hat
+  Copyright © 2015 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2015 Thomas Helland
+  Copyright © 2015-2018 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2015-2023 Intel Corporation
+  Copyright © 2016 Advanced Micro Devices, Inc
+  Copyright © 2016 Bas Nieuwenhuizen
+  Copyright © 2016 Broadcom
+  Copyright © 2016 Intel Corporation
+  Copyright © 2016 Red Hat
+  Copyright © 2016 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2017 Advanced Micro Devices, Inc
+  Copyright © 2017 Broadcom
+  Copyright © 2017 Connor Abbott
+  Copyright © 2017 Faith Ekstrand
+  Copyright © 2017 Google, Inc
+  Copyright © 2017 Gražvydas Ignotas
+  Copyright © 2017 Intel Corporation
+  Copyright © 2017 Red Hat
+  Copyright © 2017 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2017 Thomas Helland
+  Copyright © 2017 Timothy Arceri
+  Copyright © 2017 Valve Corporation
+  Copyright © 2017-2018 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2018 Advanced Micro Devices, Inc
+  Copyright © 2018 Broadcom
+  Copyright © 2018 Google, Inc
+  Copyright © 2018 Intel Corporation
+  Copyright © 2018 Jonathan Marek <jonathan@marek.ca>
+  Copyright © 2018 Red Hat
+  Copyright © 2018 Red Hat Inc
+  Copyright © 2018 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2018 Timothy Arceri
+  Copyright © 2018 Valve Corporation
+  Copyright © 2018-2019 Google, Inc
+  Copyright © 2018-2019 Igalia S.L
+  Copyright © 2019 Alyssa Rosenzweig
+  Copyright © 2019 Broadcom
+  Copyright © 2019 Collabora Ltd
+  Copyright © 2019 Google
+  Copyright © 2019 Google, Inc
+  Copyright © 2019 Igalia S.L
+  Copyright © 2019 Intel Corporation
+  Copyright © 2019 Raspberry Pi Ltd
+  Copyright © 2019 Red Hat
+  Copyright © 2019 Red Hat Inc
+  Copyright © 2019 Rob Clark <robclark@freedesktop.org>
+  Copyright © 2019 Timothy Arceri
+  Copyright © 2019 Valve Corporation
+  Copyright © 2019 Vasily Khoruzhick <anarsoul@gmail.com>
+  Copyright © 2020 Advanced Micro Devices, Inc
+  Copyright © 2020 Collabora Ltd
+  Copyright © 2020 Collabora, Ltd
+  Copyright © 2020 Google LLC
+  Copyright © 2020 Google, Inc
+  Copyright © 2020 Igalia S.L
+  Copyright © 2020 Intel Corporation
+  Copyright © 2020 Julian Winkler
+  Copyright © 2020 Microsoft Corporation
+  Copyright © 2020 Mike Blumenkrantz
+  Copyright © 2020 Valve Corporation
+  Copyright © 2021 Advanced Micro Devices, Inc
+  Copyright © 2021 Collabora Ltd
+  Copyright © 2021 Google
+  Copyright © 2021 Google LLC
+  Copyright © 2021 Google, Inc
+  Copyright © 2021 Igalia S.L
+  Copyright © 2021 Intel Corporation
+  Copyright © 2021 Valve Corporation
+  Copyright © 2022 Advanced Micro Devices, Inc
+  Copyright © 2022 Collabora Ltc
+  Copyright © 2022 Collabora Ltd
+  Copyright © 2022 Collabora, Ltd
+  Copyright © 2022 Google LLC
+  Copyright © 2022 Google, Inc
+  Copyright © 2022 Intel Corporation
+  Copyright © 2022 Valve Corporation
+  Copyright © 2022 Yonggang Luo
+  Copyright © 2023 Advanced Micro Devices, Inc
+  Copyright © 2023 Collabora, Ltd
+  Copyright © 2023 Google LLC
+  Copyright © 2023 Google, Inc
+  Copyright © 2023 Igalia S.L
+  Copyright © 2023 Intel Corporation
+  Copyright © 2023 Timothy Arceri <tarceri@itsqueeze.com>
+  Copyright © 2023 Valve Corporation
+  Copyright © 2024 Advanced Micro Devices, Inc
+  Copyright © 2024 Collabora, Ltd
+  Copyright © 2024 Google, Inc
+  Copyright © 2024 Igalia
+  Copyright © 2024 Igalia S.L
+  Copyright © 2024 Valve Corporation
+  Copyright © 2025 Advanced Micro Devices, Inc
+  Copyright © 2025 Igalia S.L
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+
+Berkeley SoftFloat 3e (src/util/softfloat.c)
+
+Copyright 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018 The Regents of the
+University of California.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+ 1. Redistributions of source code must retain the above copyright notice,
+    this list of conditions, and the following disclaimer.
+
+ 2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions, and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+ 3. Neither the name of the University nor the names of its contributors
+    may be used to endorse or promote products derived from this software
+    without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS "AS IS", AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE, ARE
+DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+
+xxHash (src/util/xxhash.h)
+
+Copyright (C) 2012-2016, Yann Collet.
+
+BSD 2-Clause License (http://www.opensource.org/licenses/bsd-license.php)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+
+Jimenez's MLAA (src/gallium/auxiliary/postprocess/pp_mlaa.c)
+
+Uses Jimenez's MLAA. Copyright (C) 2010 by Jorge Jimenez, Belen Masia, Jose I. Echevarria,
+Fernando Navarro and Diego Gutierrez.
+
+Copyright (C) 2010 Jorge Jimenez (jorge@iryoku.com)
+Copyright (C) 2010 Belen Masia (bmasia@unizar.es)
+Copyright (C) 2010 Jose I. Echevarria (joseignacioechevarria@gmail.com)
+Copyright (C) 2010 Fernando Navarro (fernandn@microsoft.com)
+Copyright (C) 2010 Diego Gutierrez (diegog@unizar.es)
+Copyright (C) 2011 Lauri Kasanen (cand@gmx.com)
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+   1. Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+
+   2. Redistributions in binary form must reproduce the following statement:
+
+      "Uses Jimenez's MLAA. Copyright (C) 2010 by Jorge Jimenez, Belen Masia,
+       Jose I. Echevarria, Fernando Navarro and Diego Gutierrez."
+
+      Only for use in the Mesa project, this point 2 is filled by naming the
+      technique Jimenez's MLAA in the Mesa config options.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS ``AS
+IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL COPYRIGHT HOLDERS OR CONTRIBUTORS
+BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------------
+
+C11 threads emulation (src/c11)
+
+Boost Software License - Version 1.0 - August 17th, 2003
+
+Permission is hereby granted, free of charge, to any person or organization obtaining a copy of the software and accompanying documentation covered by this license (the "Software") to use, reproduce, display, distribute, execute, and transmit the Software, and to prepare derivative works of the Software, and to permit third-parties to whom the Software is furnished to do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including the above license grant, this restriction and the following disclaimer, must be included in all copies of the Software, in whole or in part, and all derivative works of the Software, unless such copies or derivative works are solely in the form of machine-executable object code generated by a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

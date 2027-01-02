@@ -11,7 +11,9 @@ The code written for this project is under the [BSD-2-Clause-Patent licence](LIC
 | `TissotKeyDxe` from [tissot-woa-msm8953](https://github.com/gbrsaski20/tissot-woa-msm8953) | UEFI image; `alat/YslInputDxe` is derived from it | BSD-2-Clause-Patent |
 | `hal.h` of the Linux wcn36xx driver, copyright (c) 2013 Eugene Krasnikov | `alat/wifi/hal_wcn36xx.h`, Wi-Fi driver | ISC |
 | [font8x8](https://github.com/dhepper/font8x8) | start menu, UEFI drivers | public domain |
-| [Mesa](https://www.mesa3d.org/) 25.0.7, its freedreno driver for Adreno (a5xx) | the user-mode Direct3D and OpenGL GPU driver; `alat/gpu/mesa/` patches a copy of this tree | MIT |
+| [Mesa](https://www.mesa3d.org/) 25.0.7, its freedreno driver for Adreno (a5xx) | the user-mode Direct3D and OpenGL GPU driver; `alat/gpu/mesa/` patches a copy of this tree | MIT and compatible; all notices are in [`alat/gpu/mesa/LISENSI-MESA.txt`](alat/gpu/mesa/LISENSI-MESA.txt), which is also placed on the card |
+
+The optional GPU kernel driver, `yslgpu.sys`, is a separate program under the **GPL-2.0-only**: its register sequences follow the Linux `msm` driver. Its complete source is `alat/gpu/a506.c`, `a506.h`, `a5xx_reg.h` and `alat/gpu/win/`, together with `alat/inti/` and `alat/firmware/baca_fw.h`, in the repository at the tag of the release. Both apps only carry it as a file to copy to the SD card.
 
 The Android app also contains a separate program, `libmesin.so`, that runs as root and writes the SD card. It is built from:
 
@@ -28,4 +30,4 @@ SimpleInit is part of the UEFI image. You can rebuild the image with your own ve
 
 Register sequences and message formats were learned from the open sources of LK, lk2nd, Linux and Mesa's freedreno driver.
 
-Not included and not covered by any licence here: Windows (downloaded from Microsoft by the user) and the audio, Wi-Fi and calibration firmware (read from the user's own phone).
+Not included and not covered by any licence here: Windows (downloaded from Microsoft by the user) and the audio, Wi-Fi, GPU and calibration firmware (read from the user's own phone).

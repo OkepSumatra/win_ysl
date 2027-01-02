@@ -23,7 +23,22 @@ for %%d in (YSLK0001 YSLA0001 YSLW0001) do call :hidupkan %%d
 for %%d in (YSLT0001 YSLK0001 YSLA0001 YSLW0001) do pnputil /enum-devices /instanceid "ACPI\%%d\0" /drivers >> %H% 2>&1
 pnputil /enum-devices /problem >> %H% 2>&1
 sc query YslPasang >nul 2>&1 && sc delete YslPasang >> %H% 2>&1
+rem Driver GPU hanya kalau dipilih di aplikasi. Perintahnya dihapus dulu: kalau pemasangannya macet, tidak terulang setiap kali menyala.
+if exist C:\ysl\gpu.txt call :gpu
 echo selesai %time% >> %H%
+exit /b
+
+:gpu
+set G=PASANG-GPU.cmd
+findstr /b "lepas" C:\ysl\gpu.txt >nul && set G=LEPAS-GPU.cmd
+del C:\ysl\gpu.txt
+if not exist C:\ysl\driver-gpu\%G% exit /b
+call C:\ysl\driver-gpu\%G% /diam >> %H% 2>&1
+if errorlevel 1 exit /b
+if %G%==LEPAS-GPU.cmd exit /b
+rem GPU-nya baru terlihat di boot berikutnya. Windows restart sendiri sesudah memberi tahu, supaya tidak dikira gagal.
+pnputil /enum-devices /connected /instanceid "ACPI\YSLG0001\0" 2>nul | find "YSLG0001" >nul && exit /b
+shutdown /r /t 60 /c "Driver GPU sudah terpasang. Windows restart sendiri dalam 1 menit supaya GPU-nya dipakai.  The GPU driver is installed. Windows restarts by itself in 1 minute to start using the GPU." >> %H% 2>&1
 exit /b
 
 :hidupkan

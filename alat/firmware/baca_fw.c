@@ -1,4 +1,4 @@
-/* Pembaca firmware dari partisi HP: GPT, FAT (partisi modem), ext2/ext4 (partisi persist). Tanpa alokasi dan tanpa menulis ke disk; semua angka dari disk diperiksa dulu.
+/* Pembaca firmware dari partisi HP: GPT, FAT (partisi modem), ext2/ext4 (partisi persist dan vendor). Tanpa alokasi dan tanpa menulis ke disk; semua angka dari disk diperiksa dulu.
    Dipakai YslFirmwareDxe.c di UEFI, dan diuji di PC oleh uji_baca.py dengan sistem berkas sungguhan. */
 #include "baca_fw.h"
 void *memcpy(void *, const void *, __SIZE_TYPE__); void *memset(void *, int, __SIZE_TYPE__); int memcmp(const void *, const void *, __SIZE_TYPE__);
@@ -170,10 +170,13 @@ int fw_kemas(struct fw_bagian *modem, const char *nama, u32 pas, u32 dasar, u32 
 
 int fw_titipkan(struct fw_disk *d, u8 *t, u32 maks) {
     static const struct { char nama[8]; u32 pas, dasar, ruang; } p[2] = {{"adsp", 1, 0x8D600000, 0x1200000}, {"wcnss", 6, 0x8E800000, 0x700000}};
-    struct fw_titipan *h = (void *)t; struct fw_bagian modem, persist; u32 letak = 4096; int g; if (maks < 0x20000) return G_BESAR;
-    memset(t, 0, 4096); int gm = fw_partisi(d, "modem", &modem), gp = fw_partisi(d, "persist", &persist);
+    static const struct { char nama[8], jalur[24]; } v[FW_BANYAK - FW_GPU] = {{"gpu-pm4", "firmware/a530_pm4.fw"}, {"gpu-pfp", "firmware/a530_pfp.fw"}, {"gpu-mdt", "firmware/a506_zap.mdt"}, {"gpu-b02", "firmware/a506_zap.b02"}};
+    struct fw_titipan *h = (void *)t; struct fw_bagian modem, persist, vendor; u32 letak = 4096, batas = maks < FW_BATAS ? maks : FW_BATAS; int g; if (maks < 0x20000) return G_BESAR;
+    memset(t, 0, 4096); int gm = fw_partisi(d, "modem", &modem), gp = fw_partisi(d, "persist", &persist), gv = fw_partisi(d, "vendor", &vendor);
     for (u32 i = 0; i < FW_BANYAK; i++) {
         if (i < 2) { char b[9] = {0}; for (u32 j = 0; p[i].nama[j]; j++) b[j] = (char)(p[i].nama[j] - 32); g = gm ? gm : fw_kemas(&modem, b, p[i].pas, p[i].dasar, p[i].ruang, t + letak, maks - letak); memcpy(h->b[i].nama, p[i].nama, 8); }
+        else if (i >= FW_GPU) {      /* tambahan saja: gagalnya tidak ikut ke h->hasil */
+            g = gv ? gv : letak >= batas ? G_BESAR : fw_ext4(&vendor, v[i - FW_GPU].jalur, t + letak, 0x10000 < batas - letak ? 0x10000 : batas - letak); memcpy(h->b[i].nama, v[i - FW_GPU].nama, 8); if (g < 0) { h->b[i].hasil = g; continue; } }
         else { g = gp ? gp : fw_ext4(&persist, "WCNSS_qcom_wlan_nv.bin", t + letak, 0x10000 < maks - letak ? 0x10000 : maks - letak); memcpy(h->b[i].nama, "wlan\0\0\0", 8); }
         h->b[i].hasil = g < 0 ? g : 0; if (g < 0) { h->hasil = g; continue; }
         h->b[i].letak = letak; h->b[i].panjang = (u32)g; h->b[i].jumlah = fw_jumlah(t + letak, (u32)g); letak += (u32)g + 4095 & ~4095u; if (letak > maks) return h->hasil = G_BESAR;

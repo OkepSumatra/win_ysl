@@ -1,6 +1,6 @@
 /** @file
-  Redmi S2 (ysl): saat Windows akan dijalankan, firmware prosesor audio dan Wi-Fi dibaca dari partisi HP ini sendiri (modem, persist) lewat pembaca eMMC yang tidak punya perintah tulis (emmc.c),
-  lalu dititipkan di RAM yang disisihkan (baca_fw.h). Driver Windows mengambilnya dari sana. Kalau gagal, Windows tetap jalan, hanya tanpa suara atau Wi-Fi.
+  Redmi S2 (ysl): saat Windows akan dijalankan, firmware prosesor audio, Wi-Fi, dan GPU dibaca dari partisi HP ini sendiri (modem, persist, vendor) lewat pembaca eMMC yang tidak punya perintah tulis (emmc.c),
+  lalu dititipkan di RAM yang disisihkan (baca_fw.h). Driver Windows mengambilnya dari sana. Kalau gagal, Windows tetap jalan, hanya tanpa suara, Wi-Fi, atau GPU.
 
   Berdiri sendiri: tidak butuh pohon sumber EDK2, dibangun di PC dengan clang (bangun.sh) dan disisipkan ke image oleh ../tempel_image.py.
   SPDX-License-Identifier: BSD-2-Clause-Patent

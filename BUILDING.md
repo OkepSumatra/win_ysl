@@ -21,7 +21,7 @@ The Android app also needs a JDK 17 and the Android SDK with build-tools 34 or n
 bash alat/suara/win/bangun.sh        # audio driver
 bash alat/tombol/bangun.sh           # button driver
 bash alat/wifi/win/bangun.sh         # Wi-Fi driver
-python alat/aplikasi/bangun.py       # WindowsRedmiS2.exe: compiles the start menu, packs drivers, UEFI and menu
+python alat/aplikasi/bangun.py       # WindowsRedmiS2.exe: compiles the start menu, packs drivers, UEFI and menu. Build the GPU driver first, see below
 python alat/android/bangun.py        # WindowsRedmiS2.apk: fetches wimlib and ntfs-3g, uses the menu and drivers packed by the line above
 ```
 
@@ -29,12 +29,12 @@ python alat/android/bangun.py        # WindowsRedmiS2.apk: fetches wimlib and nt
 
 ## UEFI
 
-`boot-ysl-v16.img` holds the UEFI. It was built from [ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) at commit `4bb91153` with the port in `alat/`:
+`boot-ysl-v17.img` holds the UEFI. It was built from [ishakumari5/edk2-msm](https://github.com/ishakumari5/edk2-msm) at commit `4bb91153` with the port in `alat/`:
 
 1. `alat/ambil_source.sh` fetches the sources on Linux.
 2. `alat/buat_port_ysl.py <edk2-msm> <folder>` adds the Redmi S2 port. The second folder holds `TissotEmmcDxe.c` and `TissotKeyDxe.*` from [tissot-woa-msm8953](https://github.com/gbrsaski20/tissot-woa-msm8953). The eMMC driver from there is only used while building and is removed from the finished image.
 3. `alat/build_ysl.sh` builds it.
-4. Later versions were made by changing the finished image instead of rebuilding it: `alat/tempel_image.py` (ACPI tables, memory map) `alat/firmware/sisipkan.py` (firmware loader, `alat/firmware/bangun.sh`) and `alat/pesan/pasang.py` (the screen that explains why Windows did not start, in place of the UEFI Shell, `alat/pesan/bangun.sh`; it also stops SimpleInit from leaving callbacks behind that crashed UEFI when a USB keyboard was plugged in later). `sisipkan.py` can also replace the loader in `boot-ysl-v16.img`.
+4. Later versions were made by changing the finished image instead of rebuilding it: `alat/tempel_image.py` (ACPI tables, memory map) `alat/firmware/sisipkan.py` (firmware loader, `alat/firmware/bangun.sh`) and `alat/pesan/pasang.py` (the screen that explains why Windows did not start, in place of the UEFI Shell, `alat/pesan/bangun.sh`; it also stops SimpleInit from leaving callbacks behind that crashed UEFI when a USB keyboard was plugged in later). `sisipkan.py` can also replace the loader in `boot-ysl-v17.img`. Version 17 differs from 16 only in that loader: it also reads the GPU firmware from the `vendor` partition.
 
 ## GPU (experimental)
 
@@ -43,8 +43,12 @@ The Adreno 506 driver has two parts: a WDDM 2.0 kernel display driver in `alat/g
 1. Download the **Mesa 25.0.7** source and unpack it to `gpu-bahan/mesa`.
 2. `python alat/gpu/mesa/pasang.py gpu-bahan/mesa` applies the changes in `alat/gpu/mesa/` to that tree: the join-marker fix for the A506 GPU hang, Direct3D feature level 10.1 with MSAA, the WDDM 2.0 paging and two-queue handling, the texture-LOD fix and the rest.
 3. Build the user-mode driver with meson and the llvm-mingw toolchain: `bash alat/gpu/mesa/setel.sh` then `bash alat/gpu/mesa/kemas.sh`. They expect meson cross files for `aarch64-w64-mingw32` (and x86/x64 for emulated apps), in the same spirit as the other drivers' build scripts.
-4. `bash alat/gpu/win/bangun.sh` builds `yslgpu.sys` (WDDM 2.0 by default, `WDDM=12` for 1.2); `bash alat/gpu/win/bungkus.sh` signs it.
-5. `python alat/gpu/ssdt_gpu.py` makes the extra ACPI table that tells Windows where the GPU is. `bash alat/gpu/pasang/susun.sh` collects the signed driver, the table and your certificate into an installer; `PASANG-GPU.cmd` and `LEPAS-GPU.cmd` install and remove it on the phone.
+4. `bash alat/gpu/win/bangun.sh` builds `yslgpu.sys` (WDDM 2.0 by default, `WDDM=12` for 1.2).
+5. `python alat/aplikasi/bangun.py` packs all of it into the app, together with the extra ACPI table that tells Windows where the GPU is (`alat/gpu/ssdt_gpu.py`). The app signs the files when they are placed on a card.
+
+To try the driver without the app, `bash alat/gpu/win/bungkus.sh` signs it with your own certificate and `bash alat/gpu/pasang/susun.sh` collects everything into an installer; `PASANG-GPU.cmd` and `LEPAS-GPU.cmd` install and remove it on the phone.
+
+The driver contains no firmware. UEFI v17 and later hand over `a530_pm4.fw`, `a530_pfp.fw`, `a506_zap.mdt` and `a506_zap.b02` from the phone's own `vendor` partition. If that is not possible, the driver looks for the same four files in `C:\Windows\System32\yslgpu`; the Android app puts them there from `/vendor/firmware`. `alat/firmware/uji_hp.c` is a test driver that runs the same reader inside Windows, so a phone can be checked without flashing anything.
 
 This driver is new and has only been tested briefly. It draws the desktop, runs Direct3D and OpenGL and shows up in Task Manager, but expect rough edges. Test mode must be on, as for the other drivers.
 
@@ -54,7 +58,7 @@ The tests run on the PC and do not need a phone. Copy `alat/lokal.contoh.py` to 
 
 | Command | What it checks |
 |---|---|
-| `python alat/bare/uji_dualboot.py <patched> <original> boot-ysl-v16.img` | The menu's real machine code in a small ARM64 interpreter with strict fake hardware |
+| `python alat/bare/uji_dualboot.py <patched> <original> boot-ysl-v17.img` | The menu's real machine code in a small ARM64 interpreter with strict fake hardware |
 | `python alat/aplikasi/uji_aplikasi.py` | Patched `boot.img` files, unusual layouts and damaged input |
 | `alat/aplikasi/uji_kartu.ps1` (administrator) | The whole SD card process, written to a virtual disk |
 | `python alat/firmware/uji_baca.py`, `uji_dxe.py` | The firmware reader, including damaged file systems and failing hardware |

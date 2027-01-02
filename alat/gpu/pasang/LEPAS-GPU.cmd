@@ -2,7 +2,8 @@
 rem Melepas driver GPU: Windows kembali memakai driver layar bawaannya.
 setlocal
 cd /d "%~dp0"
-net session >nul 2>&1 || (powershell -NoProfile -Command "Start-Process -Verb RunAs cmd -ArgumentList '/c \"\"%~f0\"\" %*'" & exit /b)
+rem /diam dijalankan pasang.cmd yang sudah punya hak administrator.
+if not "%1"=="/diam" net session >nul 2>&1 || (powershell -NoProfile -Command "Start-Process -Verb RunAs cmd -ArgumentList '/c \"\"%~f0\"\" %*'" & exit /b)
 set T=%SystemRoot%\System32\acpitabl.dat
 if exist "%T%" fc /b "%T%" "%~dp0ssdt-gpu.aml" >nul 2>&1 && del "%T%"
 if exist "%T%.lama" if not exist "%T%" ren "%T%.lama" acpitabl.dat

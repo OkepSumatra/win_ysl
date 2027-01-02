@@ -1,5 +1,5 @@
 """Kode ARM64 YslFirmwareDxe.efi dijalankan di CPU tiruan dengan layanan UEFI, pengendali SDCC1 dan kartu eMMC tiruan yang ketat: perintah tulis apa pun langsung menggagalkan uji.
-Hasil titipannya harus sama dengan versi PC yang sudah diuji uji_baca.py."""
+Hasil titipannya harus sama dengan versi PC yang sudah diuji uji_baca.py. Pakai: uji_dxe.py [nomor skenario 0-7 ...], supaya bisa dijalankan bersamaan."""
 import ctypes as C, random, re, struct, sys
 from pathlib import Path
 SINI = Path(__file__).resolve().parent; sys.path[:0] = [str(SINI.parent), str(SINI)]; import uji_prepi, uji_baca as B
@@ -134,12 +134,16 @@ class Uefi(Cpu):
 
 
 def main():
-    g = random.Random(2); fw = {}
+    pilih = [int(x) for x in sys.argv[1:]] or range(8); g = random.Random(2); fw = {}
     for n, dasar, u in (("ADSP", 0x8A200000, [(5000, 8192), (0, 4096), (70001, 90000), (16, 16)]), ("WCNSS", 0x8E600000, [(3000, 4000), (40000, 40960)])): m, b = elf(g, dasar, u); fw[n + ".MDT"] = m; fw.update({f"{n}.B{i:02d}": d for i, d in b.items() if d})
-    e = B.emmc(B.fat_img(fw, 16, g), B.ext4_img({"WCNSS_qcom_wlan_nv.bin": B.NV.read_bytes()}, "8M", "-b", "1024")); f = B.HASIL / "uji_dxe.img"; f.write_bytes(e); B.buka(f); r, h, b = B.titip(); pc = B.T.raw[:h[2]]; B.L.buka(b"NUL", 0, 0, -1); f.unlink(); assert r == 0 and all(x[1] == 0 for x in b); bagian = [(0, 4096)] + [struct.unpack_from("<2I", pc, 16 + 32 * i + 8) for i in range(3)]
+    e = B.emmc(B.fat_img(fw, 16, g), B.ext4_img({"WCNSS_qcom_wlan_nv.bin": B.NV.read_bytes()}, "8M", "-b", "1024"), B.ext4_img({f"firmware/{a}": d for a, d in B.GPU.items()}, "32M", "-b", "4096")); f = B.HASIL / f"uji_dxe{pilih[0]}.img"; f.write_bytes(e); B.buka(f); r, h, b = B.titip(); pc = B.T.raw[:h[2]]; B.L.buka(b"NUL", 0, 0, -1); f.unlink(); assert r == 0 and all(x[1] == 0 for x in b); bagian = [(0, 4096)] + [struct.unpack_from("<2I", pc, 16 + 32 * i + 8) for i in range(7)]
     def cocok(c): hasil = b"".join(bytes(c._h(RAM + a)) for a in range(0, (len(pc) + 65535) & ~65535, 65536)); return all(hasil[o:o + n] == pc[o:o + n] for o, n in bagian)      # sela di antara berkas tidak diisi
-    for nama, k in (("biasa, 8 bit High Speed", {}), ("kartu menolak High Speed", dict(tolak_hs=True)), ("jalur 8 bit rusak, turun ke 1 bit", dict(rusak8=True)), ("tiga bacaan gagal lalu diulang", dict(galat=(2, 9, 30)))):
+    for no, (nama, k) in enumerate((("biasa, 8 bit High Speed", {}), ("kartu menolak High Speed", dict(tolak_hs=True)), ("jalur 8 bit rusak, turun ke 1 bit", dict(rusak8=True)), ("tiga bacaan gagal lalu diulang", dict(galat=(2, 9, 30))))):
+        if no not in pilih: continue
         c = Uefi(Emmc(e, **k)); t = c.siap(); assert cocok(c), nama; q = c.e; assert q.kead == "tidur" and not q.hz() and set(q.no) <= set(Emmc.JAWAB); print(f"LULUS {nama}: titipan sama dengan versi PC, {q.kali_baca} kali baca, {c.langkah} instruksi, kartu kembali tidur")
-    for nama, k in (("eMMC tidak menjawab", dict(hilang=True)), ("clock pengendali macet", dict(clock_macet=True)), ("semua bacaan gagal", dict(galat=range(1, 4000)))): c = Uefi(Emmc(e, **k)); t = c.siap(); k0 = c.teks_(RAM, 112); assert t < 20 and (k0[:4] == b"YSLP" and all(struct.unpack_from("<i", k0, 16 + 32 * i + 24)[0] < 0 for i in range(3))), (nama, t); print(f"LULUS {nama}: Windows tetap dilanjutkan sesudah {t:.1f} detik, tidak ada titipan palsu")
+    for no, (nama, k) in enumerate((("eMMC tidak menjawab", dict(hilang=True)), ("clock pengendali macet", dict(clock_macet=True)), ("semua bacaan gagal", dict(galat=range(1, 4000)))), 4):
+        if no not in pilih: continue
+        c = Uefi(Emmc(e, **k)); t = c.siap(); k0 = c.teks_(RAM, 240); assert t < 20 and (k0[:4] == b"YSLP" and all(struct.unpack_from("<i", k0, 16 + 32 * i + 24)[0] < 0 for i in range(7))), (nama, t); print(f"LULUS {nama}: Windows tetap dilanjutkan sesudah {t:.1f} detik, tidak ada titipan palsu")
+    if 7 not in pilih: return
     c = Uefi(Emmc(e), sudah_dipakai=True); assert c.panggil(c.masuk, 0x55, TABEL) and not c.acara and not c.e.no; print("LULUS wilayah sudah dipakai: driver berhenti, eMMC tidak disentuh")
 if __name__ == "__main__": main()

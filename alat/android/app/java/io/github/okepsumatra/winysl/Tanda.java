@@ -48,7 +48,7 @@ final class Tanda {
     private static void t32(byte[] b, int o, int v) { for (int i = 0; i < 4; i++) b[o + i] = (byte) (v >> 8 * i); }
 
     byte[] pe(byte[] asal) throws GeneralSecurityException {
-        byte[] b = Arrays.copyOf(asal, asal.length + 7 & ~7); int e = b32(b, 60); if (b32(b, e) != 0x4550 || (b[e + 24] & 255 | b[e + 25] << 8) != 0x20B) throw new IllegalArgumentException("bukan PE 64-bit"); int cek = e + 24 + 64, dir = e + 24 + 112 + 32; if (b32(b, dir) != 0) throw new IllegalArgumentException("sudah bertanda tangan");
+        byte[] b = Arrays.copyOf(asal, asal.length + 7 & ~7); int e = b32(b, 60); int jenis = b[e + 24] & 255 | b[e + 25] << 8; if (b32(b, e) != 0x4550 || (jenis != 0x20B && jenis != 0x10B)) throw new IllegalArgumentException("bukan PE"); int cek = e + 24 + 64, dir = e + 24 + (jenis == 0x20B ? 112 : 96) + 32; if (b32(b, dir) != 0) throw new IllegalArgumentException("sudah bertanda tangan");
         MessageDigest d = MessageDigest.getInstance("SHA-256"); d.update(b, 0, cek); d.update(b, cek + 4, dir - cek - 4); d.update(b, dir + 8, b.length - dir - 8);
         byte[] lama = "<<<Obsolete>>>".getBytes(StandardCharsets.UTF_16BE), data = Der.seq(Der.oid("1.3.6.1.4.1.311.2.1.15"), Der.seq(new byte[] {3, 1, 0}, Der.unsur(0xA0, Der.unsur(0xA2, Der.unsur(0x80, lama)))));
         byte[] p = pkcs7(DATA_PE, Der.seq(data, Der.seq(Der.seq(Der.oid(SHA256), Der.kosong()), Der.oktet(d.digest())))); int n = p.length + 8 + 7 & ~7; byte[] r = Arrays.copyOf(b, b.length + n);
@@ -63,8 +63,8 @@ final class Tanda {
         if (!Arrays.equals(Arrays.copyOfRange(b, c[0], j[1]), Der.oid(DATA_CTL))) throw new IllegalArgumentException("bukan katalog"); return pkcs7(DATA_CTL, Arrays.copyOfRange(b, i[0], l[1]));
     }
 
-    /** Menandatangani semua berkas di folder itu, dan menaruh sertifikatnya sebagai ysl.cer. Hasilnya banyaknya berkas. */
-    static int folder(File d) throws IOException, GeneralSecurityException { Tanda t = new Tanda(); int n = t.jelajah(d); Files.write(new File(d, "ysl.cer").toPath(), t.sertifikat); return n; }
+    /** Menandatangani semua berkas di folder-folder itu dengan satu kunci, dan menaruh sertifikatnya sebagai ysl.cer di masing-masing. Hasilnya banyaknya berkas. */
+    static int folder(File... daftar) throws IOException, GeneralSecurityException { Tanda t = new Tanda(); int n = 0; for (File d : daftar) { n += t.jelajah(d); Files.write(new File(d, "ysl.cer").toPath(), t.sertifikat); } return n; }
 
     private int jelajah(File d) throws IOException, GeneralSecurityException {
         int n = 0; File[] isi = d.listFiles(); if (isi == null) throw new IOException(d.toString());

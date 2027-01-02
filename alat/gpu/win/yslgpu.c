@@ -2,8 +2,6 @@
 #include "yslgpu.h"
 #define K(h) ((struct kartu *)(h))
 LONG jejak_sisa; UNICODE_STRING hal_berkas_catatan = RTL_CONSTANT_STRING(L"\\SystemRoot\\Temp\\yslgpu.log");
-#define SERTA(nama, berkas) __asm__(".section .rdata,\"dr\"\n .balign 16\n .globl " #nama "\n" #nama ":\n .incbin \"" BAHAN "/" berkas "\"\n .globl " #nama "_z\n" #nama "_z:\n .text\n"); extern const u8 nama[], nama##_z[];
-SERTA(fw_pm4, "a530_pm4.fw") SERTA(fw_pfp, "a530_pfp.fw") SERTA(fw_zap, "zap.bin")
 
 NTSYSAPI PVOID NTAPI RtlPcToFileHeader(PVOID pc, PVOID *dasar);
 NTSYSAPI USHORT NTAPI RtlCaptureStackBackTrace(ULONG lewati, ULONG banyak, PVOID *f, PULONG h);
@@ -27,7 +25,7 @@ int milik_windows(u64 awal, u64 akhir) { PHYSICAL_MEMORY_RANGE *r = MmGetPhysica
 
 /* Windows menyambungkan interupsi sebelum StartDevice: sumber yang tertinggal menyala dari bootloader harus sudah bisa dibungkam saat itu, kalau tidak prosesornya berputar di sana selamanya. */
 static NTSTATUS DdiAddDevice(IN_CONST_PDEVICE_OBJECT p, OUT_PPVOID o) { struct kartu *k = ExAllocatePool2(POOL_FLAG_NON_PAGED, sizeof *k, TAG); if (!k) return STATUS_NO_MEMORY; k->pdo = p; k->palsu = (int)nilai(k, L"Palsu", 0); if (!k->palsu) layar_peta(k); *o = k; return STATUS_SUCCESS; }
-static NTSTATUS DdiRemoveDevice(IN_CONST_PVOID h) { ExFreePoolWithTag(h, TAG); return STATUS_SUCCESS; }
+static NTSTATUS DdiRemoveDevice(IN_CONST_PVOID h) { fw_lepas(K(h)); ExFreePoolWithTag(h, TAG); return STATUS_SUCCESS; }
 /* Mematikan rel GPU selagi penangan interupsi di prosesor lain membaca registernya = akses ke perangkat mati = layar biru. Jadi izinnya dicabut di tingkat interupsi dulu. */
 static BOOLEAN cabut_isr(PVOID p) { ((struct kartu *)p)->gpu_isr = 0; return TRUE; }
 void gpu_isr_atur(struct kartu *k, int boleh) { BOOLEAN b; if (boleh) { InterlockedExchange(&k->gpu_isr, 1); return; } if (!NT_SUCCESS(k->dx.DxgkCbSynchronizeExecution(k->dx.DeviceHandle, cabut_isr, k, 0, &b))) { InterlockedExchange(&k->gpu_isr, 0); h_tunda(1000); } }
@@ -62,7 +60,8 @@ static void pita_henti(void) { volatile u32 *p = pt; if (!p) return; pt = NULL; 
 static NTSTATUS DdiStartDevice(IN_CONST_PVOID h, IN_PDXGK_START_INFO m, IN_PDXGKRNL_INTERFACE d, OUT_PULONG sumber, OUT_PULONG anak) {
     struct kartu *k = K(h); k->dx = *d; (void)m; k->palsu = (int)nilai(k, L"Palsu", 0); u32 coba = nilai(k, L"Mencoba", 0); k->mhz = gpu_clock_dekat(nilai(k, L"MHz", 400)); k->g.pilih = nilai(k, L"Pilih", 0); k->g.konteks = nilai(k, L"Konteks", 3); k->batas_macet = (int)nilai(k, L"Batas", 2); k->tahap = k->palsu ? 0 : nilai(k, L"Tahap", 3); k->umd_cpu = k->palsu == 1 || (!k->palsu && (k->tahap & 3) != 3); k->gpu = 0; k->mhz_boleh = k->mhz < 133 ? k->mhz : 133; k->sela_n = 0; k->sela_mati = 0; k->hemat = nilai(k, L"Hemat", 1); k->lambat = k->palsu == 2 ? nilai(k, L"Lambat", 0) : 0; k->sdb = nilai(k, L"Sdb", 0) != 0; k->sejak = h_waktu(); k->aman = 0; jejak_sisa = (LONG)nilai(k, L"Jejak", k->palsu ? 1500 : 0);
     h_log("yslgpu mulai, percobaan %d, tahap %d%s\n", coba + 1, k->tahap, k->palsu ? ", mode palsu" : ""); pita_siap(k); if (!k->palsu) tegangan_pantau(k); if (nilai(k, L"Tunggu", 0) && !izin()) { h_log("menunggu izin dari PC: tidak dinyalakan\n"); simpan(k, L"Keadaan", (u32)-901); catatan_simpan(); return STATUS_UNSUCCESSFUL; } if (coba >= 2) { h_log("dua percobaan terakhir menjatuhkan Windows: driver tidak dinyalakan\n"); simpan(k, L"Keadaan", (u32)-900); catatan_simpan(); return STATUS_UNSUCCESSFUL; }
-    simpan(k, L"Mencoba", coba + 1); catatan_simpan(); if (!k->palsu) jaga_mulai(nilai(k, L"Jaga", 0)); k->fw.pm4 = fw_pm4; k->fw.pfp = fw_pfp; k->fw.npm4 = (u32)(fw_pm4_z - fw_pm4); k->fw.npfp = (u32)(fw_pfp_z - fw_pfp); k->fw.zap = (const void *)fw_zap;
+    if (!k->palsu && k->tahap & 1 && fw_siap(k)) { h_log("tanpa firmware GPU dari HP, GPU tidak dinyalakan: boot.img perlu dibuat dengan versi baru (UEFI v17)\n"); simpan(k, L"Keadaan", (u32)-902); catatan_simpan(); return STATUS_UNSUCCESSFUL; }
+    simpan(k, L"Mencoba", coba + 1); catatan_simpan(); if (!k->palsu) jaga_mulai(nilai(k, L"Jaga", 0));
     DXGK_DEVICE_INFO i; k->ada_sela = 0; NTSTATUS s = k->dx.DxgkCbGetDeviceInformation(k->dx.DeviceHandle, &i); if (NT_SUCCESS(s) && i.TranslatedResourceList) for (ULONG j = 0; j < i.TranslatedResourceList->List[0].PartialResourceList.Count; j++) { const CM_PARTIAL_RESOURCE_DESCRIPTOR *r = &i.TranslatedResourceList->List[0].PartialResourceList.PartialDescriptors[j]; if (r->Type == CmResourceTypeInterrupt) k->ada_sela = 1; h_log("sumber daya jenis %d: %x\n", r->Type, r->Type == CmResourceTypeInterrupt ? r->u.Interrupt.Vector : (u32)r->u.Memory.Start.QuadPart); }
     if (!k->ada_sela) { h_log("tanpa interupsi: dipantau pewaktu 1 ms\n"); (void)ExSetTimerResolution(10000, TRUE); }
     s = layar_mulai(k); if (NT_SUCCESS(s)) s = mem_mulai(k); catatan_simpan();

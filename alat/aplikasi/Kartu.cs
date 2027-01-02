@@ -151,14 +151,26 @@ sealed class PembuatKartu
     static void Kata(RegistryKey k, string kunci, string nama, string v) { using (RegistryKey s = k.CreateSubKey(kunci)) s.SetValue(nama, v, RegistryValueKind.String); }
 
     /* Driver ditandatangani di PC ini dengan kunci sekali pakai: kuncinya langsung dihapus, jadi tidak ada orang lain yang bisa membuat driver yang dipercaya HP itu. */
-    public void TandaTangani(string d)      /* menaruh paket driver di folder d dan menandatanganinya */
+    static void Urai(string zip, string d, params string[] saja)
     {
-        if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d); using (ZipArchive z = new ZipArchive(new MemoryStream(Sumber("driver.zip")))) foreach (ZipArchiveEntry e in z.Entries) { string t = Path.Combine(d, e.FullName.Replace('/', '\\')); Directory.CreateDirectory(Path.GetDirectoryName(t)); using (Stream a = e.Open()) using (FileStream b = File.Create(t)) a.CopyTo(b); }
-        PowerShell("$c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Driver Redmi S2 " + Guid.NewGuid().ToString("N").Substring(0, 8) + "' -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(20) -CertStoreLocation Cert:\\CurrentUser\\My; try { foreach ($f in Get-ChildItem -LiteralPath " + Kutip(d) + " -Recurse -File | Where-Object { '.sys', '.dll', '.cat' -contains $_.Extension }) { $r = Set-AuthenticodeSignature -FilePath $f.FullName -Certificate $c -HashAlgorithm SHA256; if ($r.SignerCertificate.Thumbprint -ne $c.Thumbprint) { throw \"$($f.Name): $($r.StatusMessage)\" } }; [IO.File]::WriteAllBytes(" + Kutip(d + @"\ysl.cer") + ", $c.Export('Cert')) } finally { Remove-Item \"Cert:\\CurrentUser\\My\\$($c.Thumbprint)\" -DeleteKey; Remove-Item \"Cert:\\CurrentUser\\CA\\$($c.Thumbprint)\" -ErrorAction SilentlyContinue }");
+        if (Directory.Exists(d)) Directory.Delete(d, true); Directory.CreateDirectory(d); using (ZipArchive z = new ZipArchive(new MemoryStream(Sumber(zip)))) foreach (ZipArchiveEntry e in z.Entries) { if (saja.Length > 0 && !saja.Contains(e.FullName)) continue; string t = Path.Combine(d, e.FullName.Replace('/', '\\')); Directory.CreateDirectory(Path.GetDirectoryName(t)); using (Stream a = e.Open()) using (FileStream b = File.Create(t)) a.CopyTo(b); }
     }
-    void TaruhDriver(string win)
+    public void TandaTangani(string d, string gpu)      /* menaruh paket driver di folder d (dan driver GPU di folder gpu, kalau tidak null), lalu menandatangani semuanya dengan satu kunci */
     {
-        string d = win + @"\ysl\driver"; TandaTangani(d); File.WriteAllBytes(win + @"\ysl\pasang.cmd", Sumber("pasang.cmd"));
+        Urai("driver.zip", d); if (gpu != null) Urai("gpu.zip", gpu); string semua = Kutip(d) + (gpu == null ? "" : ", " + Kutip(gpu));
+        PowerShell("$c = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Driver Redmi S2 " + Guid.NewGuid().ToString("N").Substring(0, 8) + "' -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -NotAfter (Get-Date).AddYears(20) -CertStoreLocation Cert:\\CurrentUser\\My; try { foreach ($f in Get-ChildItem -LiteralPath " + semua + " -Recurse -File | Where-Object { '.sys', '.dll', '.cat' -contains $_.Extension }) { $r = Set-AuthenticodeSignature -FilePath $f.FullName -Certificate $c -HashAlgorithm SHA256; if ($r.SignerCertificate.Thumbprint -ne $c.Thumbprint) { throw \"$($f.Name): $($r.StatusMessage)\" } }; foreach ($d in " + semua + ") { [IO.File]::WriteAllBytes((Join-Path $d 'ysl.cer'), $c.Export('Cert')) } } finally { Remove-Item \"Cert:\\CurrentUser\\My\\$($c.Thumbprint)\" -DeleteKey; Remove-Item \"Cert:\\CurrentUser\\CA\\$($c.Thumbprint)\" -ErrorAction SilentlyContinue }");
+    }
+    /* Tabel ACPI tambahan inilah yang membuat Windows melihat GPU-nya. Tanpa tabel ini drivernya tidak jalan dan Windows memakai driver layar bawaannya. */
+    static string Teks(string berkas) { try { byte[] b = File.ReadAllBytes(berkas); return b.Length < 4096 ? Encoding.ASCII.GetString(b) : ""; } catch (IOException) { return ""; } catch (UnauthorizedAccessException) { return ""; } }
+    static bool TabelKita(string win) { return Teks(win + @"\Windows\System32\acpitabl.dat").Contains("YSLG0001"); }
+    public static bool AdaGpu(string win) { return TabelKita(win) || Teks(win + @"\ysl\gpu.txt").StartsWith("pasang"); }      /* sudah terpasang, atau dipilih tetapi belum dikerjakan Windows */
+    void TaruhDriver(string win, bool gpu)
+    {
+        string d = win + @"\ysl\driver", g = win + @"\ysl\driver-gpu", perintah = win + @"\ysl\gpu.txt"; bool ada = AdaGpu(win); TandaTangani(d, gpu ? g : null); File.WriteAllBytes(win + @"\ysl\pasang.cmd", Sumber("pasang.cmd")); File.Delete(perintah);
+        /* driver GPU tidak ikut DISM: pasang.cmd memasangnya sesudah Windows selesai disiapkan, jadi penyiapannya tidak pernah bergantung pada driver percobaan */
+        if (gpu) File.WriteAllText(perintah, "pasang\r\n"); else if (ada) { Urai("gpu.zip", g, "LEPAS-GPU.cmd", "ssdt-gpu.aml"); File.WriteAllText(perintah, "lepas\r\n"); Catat("driver GPU dilepas"); }
+        /* tabelnya dicabut dulu, juga waktu memasang: driver yang sedang dipakai tidak pernah diganti waktu layarnya menyala. PASANG-GPU.cmd menaruhnya lagi, dan GPU baru dipakai di restart berikutnya */
+        if ((gpu || ada) && TabelKita(win)) File.Delete(win + @"\Windows\System32\acpitabl.dat");
         Jalankan("dism.exe", "/English /Image:" + win + "\\ /Add-Driver \"/Driver:" + d + "\" /Recurse /ForceUnsigned \"/ScratchDir:" + Folder + "\" \"/LogPath:" + Path.Combine(Folder, "dism.log") + "\"");
     }
     void Bcd(string bcd, bool baru)
@@ -167,7 +179,7 @@ sealed class PembuatKartu
         foreach (string x in s) Jalankan("bcdedit.exe", "/store \"" + bcd + "\" /set {default} " + x); if (baru) Jalankan("bcdedit.exe", "/store \"" + bcd + "\" /timeout 3");
     }
 
-    void Setel(string win, string esp, string nama)
+    void Setel(string win, string esp, string nama, bool gpu)
     {
         string cfg = win + @"\Windows\System32\config";
         Mulai(T("Menyetel Windows untuk Redmi S2", "Configuring Windows for the Redmi S2"));
@@ -194,10 +206,10 @@ sealed class PembuatKartu
         string u = Encoding.UTF8.GetString(Sumber("unattend.xml")).Replace("{NAMA}", nama).Replace("{ZONA}", System.Security.SecurityElement.Escape(TimeZoneInfo.Local.Id)).Replace("{WILAYAH}", wilayah); Directory.CreateDirectory(win + @"\Windows\Panther"); File.WriteAllText(win + @"\Windows\Panther\unattend.xml", u, new UTF8Encoding(false));
         /* Android memasang partisi Windows sebagai penyimpanan biasa; tanpa ini pemindai medianya menelusuri 100 ribu berkas sistem setiap kali HP menyala */
         foreach (string n in new[] { "Windows", "Program Files", "Program Files (x86)", "Program Files (Arm)", "ProgramData" }) if (Directory.Exists(win + "\\" + n)) { string f = win + "\\" + n + @"\.nomedia"; File.WriteAllBytes(f, new byte[0]); File.SetAttributes(f, FileAttributes.Hidden); }
-        Bcd(esp + @"\EFI\Microsoft\Boot\BCD", true); Mulai(T("Memasang driver Redmi S2", "Installing the Redmi S2 drivers")); TaruhDriver(win);
+        Bcd(esp + @"\EFI\Microsoft\Boot\BCD", true); Mulai(T("Memasang driver Redmi S2", "Installing the Redmi S2 drivers")); TaruhDriver(win, gpu);
     }
 
-    void Susun(string vhd, string esd, long mib, string nama)
+    void Susun(string vhd, string esd, long mib, string nama, bool gpu)
     {
         Lepas(vhd); if (File.Exists(vhd)) File.Delete(vhd); char[] h = HurufBebas(2); string w = h[0] + ":", e = h[1] + ":"; bool terpasang = false;
         try
@@ -206,7 +218,7 @@ sealed class PembuatKartu
             terpasang = true; Jalankan("diskpart.exe", "", false, string.Format("create vdisk file=\"{0}\" maximum={1} type=expandable\r\nattach vdisk\r\nconvert gpt\r\ncreate partition efi size=300\r\nformat quick fs=fat32 label=\"ESP_SD\"\r\nassign letter={2}\r\ncreate partition primary\r\nformat quick fs=ntfs label=\"WINDOWS_SD\"\r\nassign letter={3}\r\nexit\r\n", vhd, mib, h[1], h[0]));
             int disk = NomorVhd(vhd); foreach (string x in new[] { w, e }) if (Cakram.NomorDisk(@"\\.\" + x) != disk) throw new Salah(T("Disk virtual tidak bisa disiapkan. Restart PC lalu coba lagi.", "The virtual disk could not be prepared. Restart the PC and try again."));
             Mulai(T("Memasang Windows (10 sampai 20 menit)", "Installing Windows (10 to 20 minutes)")); Jalankan("dism.exe", "/English /Apply-Image \"/ImageFile:" + esd + "\" /Index:6 /ApplyDir:" + w + "\\ /Compact \"/ScratchDir:" + Folder + "\" \"/LogPath:" + Path.Combine(Folder, "dism.log") + "\"");
-            Jalankan("bcdboot.exe", w + "\\Windows /s " + e + " /f UEFI"); Setel(w, e, nama); PowerShell("Write-VolumeCache -DriveLetter " + h[0]);
+            Jalankan("bcdboot.exe", w + "\\Windows /s " + e + " /f UEFI"); Setel(w, e, nama, gpu); PowerShell("Write-VolumeCache -DriveLetter " + h[0]);
         }
         finally { if (terpasang) { bool b = Batalkan; Batalkan = false; try { foreach (char x in h) if (Cakram.NomorDisk(@"\\.\" + x + ":") >= 0) Jalankan("mountvol.exe", x + ": /D", true); Lepas(vhd); } finally { Batalkan |= b; } } }
     }
@@ -287,21 +299,21 @@ sealed class PembuatKartu
     void Pastikan(KartuSd k) { KartuSd s = KartuSd.Cari(k.Maya).FirstOrDefault(x => x.Nomor == k.Nomor); if (s == null || s.Ukuran != k.Ukuran || s.Nama != k.Nama || s.Maya != k.Maya) throw new Salah(T("Kartu yang dipilih sudah tidak terpasang. Pilih lagi.", "The selected card is no longer connected. Select it again.")); }
 
     /* Seluruh pekerjaan. esd null = pakai unduhan di folder kerja, atau unduh dulu. */
-    public void Buat(KartuSd kartu, string esd, string nama)
+    public void Buat(KartuSd kartu, string esd, string nama, bool gpu)
     {
         if (!Admin) throw new Salah(T("Butuh hak administrator.", "Administrator rights are required.")); if (!NamaSah(nama)) throw new Salah(T("Nama akun hanya boleh huruf, angka, spasi, garis bawah dan tanda hubung, paling panjang 20.", "The account name may only use letters, digits, spaces, underscores and hyphens, at most 20."));
         if (kartu.Ukuran < KARTU_MIN) throw new Salah(T("Kartunya terlalu kecil. Pakai kartu 32 GB atau lebih.", "The card is too small. Use a card of 32 GB or more.")); if (kartu.Terkunci) throw new Salah(T("Kartunya terkunci. Geser saklar kecil di sisi adaptor SD, lalu pasang lagi.", "The card is write-protected. Slide the small switch on the side of the SD adapter, then insert it again.")); Pastikan(kartu);
         long bebas = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Folder))).AvailableFreeSpace, perlu = RUANG + (esd == null && !File.Exists(EsdDi(Folder)) ? ESD_N : 0); if (bebas < perlu) throw new Salah(string.Format(T("Ruang kosong di {0} kurang: butuh {1:N0} GB, ada {2:N0} GB.", "Not enough free space on {0}: {1:N0} GB needed, {2:N0} GB available."), Path.GetPathRoot(Path.GetFullPath(Folder)), perlu / 1e9, bebas / 1e9));
-        Catat("kartu: disk " + kartu.Nomor + ", " + kartu); string e = SiapkanEsd(esd), vhd = Path.Combine(Folder, "windows-redmi-s2.vhdx"); try { Susun(vhd, e, kartu.Ukuran / MIB, nama); Tulis(vhd, kartu); } finally { try { File.Delete(vhd); } catch (IOException x) { Catat("vhdx: " + x.Message); } }
+        Catat("kartu: disk " + kartu.Nomor + ", " + kartu); string e = SiapkanEsd(esd), vhd = Path.Combine(Folder, "windows-redmi-s2.vhdx"); try { Susun(vhd, e, kartu.Ukuran / MIB, nama, gpu); Tulis(vhd, kartu); } finally { try { File.Delete(vhd); } catch (IOException x) { Catat("vhdx: " + x.Message); } }
         Catat("SELESAI"); Lapor(T("Selesai", "Done"), 1);
     }
 
     /* Kartu yang sudah berisi Windows: hanya drivernya yang diganti. Windows memasangnya sendiri saat HP menyala lagi. */
-    public void PerbaruiDriver(KartuSd kartu)
+    public void PerbaruiDriver(KartuSd kartu, bool gpu)
     {
         if (!Admin) throw new Salah(T("Butuh hak administrator.", "Administrator rights are required.")); Pastikan(kartu); Mulai(T("Mencari Windows di kartu", "Looking for Windows on the card")); string w = kartu.Huruf.FirstOrDefault(h => File.Exists(h + @"\Windows\System32\ntoskrnl.exe") && File.Exists(h + @"\Windows\System32\config\SYSTEM")); if (w == null) throw new Salah(T("Di kartu ini tidak ada Windows. Buat kartunya dulu.", "There is no Windows on this card. Create the card first."));
         ushort mesin; using (FileStream f = File.OpenRead(w + @"\Windows\System32\ntoskrnl.exe")) { byte[] b = new byte[1024]; f.Read(b, 0, 1024); mesin = BitConverter.ToUInt16(b, BitConverter.ToInt32(b, 60) + 4); } if (mesin != 0xAA64) throw new Salah(T("Windows di kartu ini bukan ARM64.", "The Windows on this card is not ARM64."));
-        Mulai(T("Memasang driver ke kartu", "Installing the drivers on the card")); TaruhDriver(w);
+        Mulai(T("Memasang driver ke kartu", "Installing the drivers on the card")); TaruhDriver(w, gpu);
         Registry_(w + @"\Windows\System32\config\SYSTEM", "YSL_SYSTEM", k =>
         {
             int s = 1; using (RegistryKey q = k.OpenSubKey("Select")) if (q != null) s = Convert.ToInt32(q.GetValue("Current", 1)); string l = string.Format(@"ControlSet{0:000}\Services\YslPasang", s);      /* layanan sekali jalan; pasang.cmd menghapusnya sendiri */

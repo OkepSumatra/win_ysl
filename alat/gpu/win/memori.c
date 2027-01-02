@@ -20,7 +20,7 @@ NTSTATUS mem_mulai(struct kartu *k) {
     ExInitializeFastMutex(&k->kunci_gva); ExInitializeFastMutex(&k->kunci_tampil); k->peta_bit = ExAllocatePool2(POOL_FLAG_NON_PAGED, 1 << 17, TAG); if (!k->peta_bit) return STATUS_NO_MEMORY;
     RtlInitializeBitMap(&k->peta, k->peta_bit, 1 << 20); RtlSetBits(&k->peta, 0, GVA_KERNEL >> 12); RtlSetBits(&k->peta, GVA_AKHIR >> 12, (0u - GVA_AKHIR) >> 12);
     k->g.pt.halaman = mem_halaman; k->g.pt.k = k; if (pt_siap(&k->g.pt)) return STATUS_NO_MEMORY;
-    if (mem_berurutan(k, &k->g.cincin, CINCIN_N, PT_BACA) || mem_berurutan(k, &k->g.catatan, CATATAN_N, PT_TULIS) || mem_berurutan(k, &k->g.pm4, k->fw.npm4, PT_BACA) || mem_berurutan(k, &k->g.pfp, k->fw.npfp, PT_BACA) || mem_berurutan(k, &k->g.meta, 8192, PT_BACA) || mem_berurutan(k, &k->ib2d, 64 * 4096, PT_BACA)) return STATUS_NO_MEMORY;
+    if (mem_berurutan(k, &k->g.cincin, CINCIN_N, PT_BACA) || mem_berurutan(k, &k->g.catatan, CATATAN_N, PT_TULIS) || mem_berurutan(k, &k->g.pm4, k->fw.npm4 ? k->fw.npm4 : 4096, PT_BACA) || mem_berurutan(k, &k->g.pfp, k->fw.npfp ? k->fw.npfp : 4096, PT_BACA) || mem_berurutan(k, &k->g.meta, 8192, PT_BACA) || mem_berurutan(k, &k->ib2d, 64 * 4096, PT_BACA)) return STATUS_NO_MEMORY;
     u32 satu = RATA(k->pitch * k->tinggi, 65536u); struct gpu_ram v = {0};
     /* RAM modem (0x86C00000, 106 MiB) selalu disisihkan UEFI dan tidak dipakai di Windows: tempat gambar layar yang pasti berurutan, tanpa mengurangi RAM Windows */
     if (!k->palsu && satu * 5 < 48u << 20 && !milik_windows(RAM_MODEM, RAM_MODEM + satu * 5)) {

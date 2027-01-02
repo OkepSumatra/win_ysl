@@ -22,7 +22,7 @@ def sumber():
 
 def main():
     w, n = sumber(); cc = tempat.clang(); assert cc.exists(), f"NDK tidak ada: {cc}"
-    dasar = [str(cc), "--target=aarch64-linux-android28", "-mcpu=cortex-a53", "-O2", "-ffunction-sections", "-fdata-sections", "-fno-strict-aliasing", "-fvisibility=hidden", "-D_FILE_OFFSET_BITS=64", "-D_GNU_SOURCE", "-DHAVE_CONFIG_H", "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2"]
+    dasar = [str(cc), "--target=aarch64-linux-android28", "-mcpu=cortex-a53", "-O2", "-ffunction-sections", "-fdata-sections", "-fno-strict-aliasing", "-fvisibility=hidden", "-D_FILE_OFFSET_BITS=64", "-D_GNU_SOURCE", "-DHAVE_CONFIG_H", "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2", *(f"-ffile-prefix-map={x}=." for x in (AKAR, AKAR.as_posix()))]
     am = (w / "Makefile.am").read_text(encoding="utf-8"); daftar = re.search(r"^libwim_la_SOURCES =(.*?)^\s*$", am, re.S | re.M)[1]; fw = [w / x for x in re.findall(r"src/[\w-]+\.c", daftar)] + [w / f"src/{x}.c" for x in ("ntfs-3g_apply", "ntfs-3g_capture", "unix_apply", "unix_capture")]
     lewat = {"unix_io.c", "win32_io.c", "realpath.c"}; fn = [x for x in sorted((n / "libntfs-3g").glob("*.c")) if x.name not in lewat] + [n / "ntfsprogs" / x for x in ("mkntfs.c", "attrdef.c", "boot.c", "sd.c", "utils.c")]
     kerja = []

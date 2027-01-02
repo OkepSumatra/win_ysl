@@ -77,6 +77,8 @@ DXGKDDI_OPENALLOCATIONINFO DdiOpenAllocation; DXGKDDI_CLOSEALLOCATION DdiCloseAl
 void mem_kerjakan(struct kartu *k, const struct kerja *j); int mem_vr(struct kartu *k, struct alok *a, u64 fisik); void *mem_cpu(struct kartu *k, struct alok *a, PMDL *m); void mem_cpu_lepas(void *va, PMDL m); void mem_intip(struct kartu *k, u32 gva, u32 kata, const char *n); u32 mem_baca(struct kartu *k, u32 gva, u32 *ke, u32 kata);
 /* yslgpu.c */
 int milik_windows(u64 awal, u64 akhir); void penjaga_aman(struct kartu *k); void jaga_tepuk(void); void mem_bekas(u64 alamat); void tegangan_pantau(struct kartu *k); void gpu_isr_atur(struct kartu *k, int boleh);
+/* firmware.c */
+int fw_siap(struct kartu *k); void fw_lepas(struct kartu *k);
 /* kirim.c */
 NTSTATUS kirim_mulai(struct kartu *k); void kirim_selesai(struct kartu *k); void kirim_sela(struct kartu *k); int kirim_diam(struct kartu *k, u32 ms);
 DXGKDDI_RENDER DdiRender; DXGKDDI_PRESENT DdiPresent; DXGKDDI_PATCH DdiPatch; DXGKDDI_SUBMITCOMMAND DdiSubmitCommand; DXGKDDI_PREEMPTCOMMAND DdiPreemptCommand; DXGKDDI_CANCELCOMMAND DdiCancelCommand; DXGKDDI_QUERYCURRENTFENCE DdiQueryCurrentFence;

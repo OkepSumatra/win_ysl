@@ -195,10 +195,16 @@ usai:
 }
 
 /* ---- kartu yang sudah berisi Windows: driver diganti, lalu dipasang Windows sendiri lewat layanan sekali jalan saat menyala ---- */
+#define TABEL_GPU "/Windows/System32/acpitabl.dat"      /* tabel ACPI tambahan: tanpa ini Windows tidak melihat GPU-nya, jadi drivernya tidak jalan */
+static bool tabel_kita(struct volume *v) { u32 n = 0; u8 *b = nt_ada(v, TABEL_GPU) ? nt_baca(v, TABEL_GPU, &n) : NULL; bool ya = false; for (u32 i = 36; b && i + 8 <= n && n < 4096 && !ya; i++) ya = !memcmp(b + i, "YSLG0001", 8); free(b); return ya; }
+static bool mau_gpu(struct volume *v) { u32 n = 0; u8 *b = nt_ada(v, "/ysl/gpu.txt") ? nt_baca(v, "/ysl/gpu.txt", &n) : NULL; bool ya = b && n >= 6 && !memcmp(b, "pasang", 6); free(b); return ya; }      /* dipilih di aplikasi, belum dikerjakan Windows */
+/* Ada perintah untuk GPU, memasang atau melepas: tabelnya dicabut dulu. Jadi driver yang sedang dipakai tidak pernah diganti waktu layarnya menyala; PASANG-GPU.cmd menaruh tabelnya lagi, dan GPU baru dipakai di restart berikutnya. */
+static bool cabut_tabel(struct volume *v, const char *isi) { char j[512]; snprintf(j, sizeof j, "%s/ntfs/ysl/gpu.txt", isi); if (access(j, R_OK) || !tabel_kita(v)) return true; int r = nt_hapus(v, TABEL_GPU); fprintf(stderr, "tabel GPU dicabut: %d\n", r); return !r; }
+static bool ada_gpu;
 static bool cari_windows(u64 *awal, u64 *n, u64 *efi, u64 *nefi)
 {
     u8 k[17408]; if (kartu_baca(0, k, sizeof k) || memcmp(k + 512, "EFI PART", 8) || b64(k + 512 + 72) != 2 || b32(k + 512 + 84) != 128) return false; bool ada = false; *efi = 0;
-    for (int i = 0; i < 128; i++) { const u8 *e = k + 1024 + 128 * i; u64 a = b64(e + 32), z = b64(e + 40); if (z <= a || z >= K.ukuran / 512) continue; if (b32(e) == 0xC12A7328u) { *efi = a * 512; *nefi = (z - a + 1) * 512; } if (b32(e) != 0xEBD0A0A2u || ada) continue; kartu_wilayah(a * 512, (z - a + 1) * 512); struct volume *v = nt_buka(false); if (!v) continue; ada = nt_ada(v, "/Windows/System32/ntoskrnl.exe") && nt_ada(v, "/Windows/System32/config/SYSTEM"); nt_tutup(v); if (ada) { *awal = a * 512; *n = (z - a + 1) * 512; } }
+    for (int i = 0; i < 128; i++) { const u8 *e = k + 1024 + 128 * i; u64 a = b64(e + 32), z = b64(e + 40); if (z <= a || z >= K.ukuran / 512) continue; if (b32(e) == 0xC12A7328u) { *efi = a * 512; *nefi = (z - a + 1) * 512; } if (b32(e) != 0xEBD0A0A2u || ada) continue; kartu_wilayah(a * 512, (z - a + 1) * 512); struct volume *v = nt_buka(false); if (!v) continue; ada = nt_ada(v, "/Windows/System32/ntoskrnl.exe") && nt_ada(v, "/Windows/System32/config/SYSTEM"); ada_gpu = ada && (tabel_kita(v) || mau_gpu(v)); nt_tutup(v); if (ada) { *awal = a * 512; *n = (z - a + 1) * 512; } }
     return ada;
 }
 static bool uji_boot(u64 efi, const char *kartu)      /* BCD harus mengizinkan driver bertanda tangan sendiri. ESP dipasang sebentar lewat kernel */
@@ -216,7 +222,7 @@ static bool kerja_driver(const char *kartu, const char *isi)
 {
     langkah("driver", 0); if (!buka(kartu, true)) return false; u64 a = 0, n = 0, efi = 0, nefi = 0; bool ok = false; if (!cari_windows(&a, &n, &efi, &nefi)) { gagal("tanpa-windows", "%s", kartu); goto usai; } kartu_wilayah(a, n);
     struct volume *v = nt_buka(true); if (!v) { gagal(errno == EPERM || errno == EOPNOTSUPP ? "belum-ditutup" : "driver", "volume: %s", strerror(errno)); goto usai; } u32 m; u8 *b = nt_baca(v, "/Windows/System32/ntoskrnl.exe", &m); bool arm = b && m > 1024 && b32(b + 60) < m - 6 && b16(b + b32(b + 60) + 4) == 0xAA64; free(b);
-    if (!arm) gagal("bukan-arm64", "-"); else { char j[512], t[600]; snprintf(j, sizeof j, "%s/ntfs", isi); int k = nt_salin(v, j, ""); b = k > 0 ? nt_baca(v, "/Windows/System32/config/SYSTEM", &m) : NULL; struct sarang s; if (b && !sarang_buka(&s, b, m, waktu_windows())) {
+    if (!arm) gagal("bukan-arm64", "-"); else { char j[512], t[600]; snprintf(j, sizeof j, "%s/ntfs", isi); int k = nt_salin(v, j, ""); b = k > 0 && cabut_tabel(v, isi) ? nt_baca(v, "/Windows/System32/config/SYSTEM", &m) : NULL; struct sarang s; if (b && !sarang_buka(&s, b, m, waktu_windows())) {
         u32 c = 1, o = sarang_kunci(&s, NOL, "Select", false); if (o != NOL) sarang_baca(&s, o, "Current", NULL, &c, 4);      /* pasang.cmd menghapus layanan ini sendiri */
         snprintf(t, sizeof t, "S|ControlSet%03u\\Services\\YslPasang|Type|dword|16\nS|ControlSet%03u\\Services\\YslPasang|Start|dword|2\nS|ControlSet%03u\\Services\\YslPasang|ErrorControl|dword|0\nS|ControlSet%03u\\Services\\YslPasang|ImagePath|expand|%%SystemRoot%%\\System32\\cmd.exe /c start \"\" /b cmd.exe /c C:\\ysl\\pasang.cmd\nS|ControlSet%03u\\Services\\YslPasang|ObjectName|sz|LocalSystem\n", c, c, c, c, c);
         ok = sarang_setel(&s, t, "S") == 5; size_t z = sarang_tutup(&s); ok = ok && !nt_tulis(v, "/Windows/System32/config/SYSTEM", s.b, (u32)z); free(s.b); } free(b); if (!ok) gagal("driver", "%d berkas, %s", k, strerror(errno)); }
@@ -245,7 +251,7 @@ static int info(void)
     while (d && (e = readdir(d)))
     {
         if (strncmp(e->d_name, "mmcblk", 6) || strchr(e->d_name + 6, 'b') || strchr(e->d_name + 6, 'r') || !teks_baca(t, sizeof t, "/sys/block/%s/device/type", e->d_name) || strcmp(t, "SD")) continue; char nama[64] = "?", ro[8] = "0"; teks_baca(q, sizeof q, "/sys/block/%s/size", e->d_name); teks_baca(nama, sizeof nama, "/sys/block/%s/device/name", e->d_name); teks_baca(ro, sizeof ro, "/sys/block/%s/ro", e->d_name); bool aneh = false; for (char *p = nama; *p; p++) if (*p < 32 || *p > 126) { aneh = true; *p = '?'; }
-        printf("kartu=/dev/block/%s\nukuran=%llu\nnama=%s\nterkunci=%s\naneh=%d\n", e->d_name, strtoull(q, NULL, 10) * 512, aneh ? "" : nama, ro, aneh); snprintf(t, sizeof t, "/dev/block/%s", e->d_name); u64 a, n, x, y; if (!kartu_buka(t, false)) { printf("windows=%d\n", cari_windows(&a, &n, &x, &y)); kartu_tutup(); } break;
+        printf("kartu=/dev/block/%s\nukuran=%llu\nnama=%s\nterkunci=%s\naneh=%d\n", e->d_name, strtoull(q, NULL, 10) * 512, aneh ? "" : nama, ro, aneh); snprintf(t, sizeof t, "/dev/block/%s", e->d_name); u64 a, n, x, y; if (!kartu_buka(t, false)) { bool w = cari_windows(&a, &n, &x, &y); printf("windows=%d\ngpu=%d\n", w, ada_gpu); kartu_tutup(); } break;
     }
     if (d) closedir(d); return 0;
 }
